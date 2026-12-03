@@ -42,7 +42,6 @@ const API = {
     const response = await fetch(FRONTEND_CONFIG.GAS_WEB_APP_URL, {
       method: 'POST',
       redirect: 'follow',
-      // ใช้ text/plain;charset=utf-8 เพื่อหลีกเลี่ยง CORS Preflight (OPTIONS) ของ Google Apps Script
       headers: {
         'Content-Type': 'text/plain;charset=utf-8'
       },
@@ -63,7 +62,7 @@ const API = {
     return result.data;
   },
 
-  // === Endpoint Helpers ===
+  // === Phase 1 & 2 Endpoints ===
   getRooms(includeInactive = false) {
     return this.get('getRooms', { includeInactive: includeInactive ? 'true' : 'false' });
   },
@@ -72,11 +71,32 @@ const API = {
     return this.get('getPublicCalendar', { start, end });
   },
 
-  getAvailability(dateStr) {
-    return this.get('getAvailability', { date: dateStr });
+  getAvailability(dateStr, excludeBookingId = '') {
+    return this.get('getAvailability', { date: dateStr, excludeBookingId });
   },
 
   createBooking(payload) {
     return this.post('createBooking', payload);
+  },
+
+  // === Phase 3 Endpoints ===
+  getMyBookings(email, studentId) {
+    return this.post('getMyBookings', { email, studentId });
+  },
+
+  editBooking(payload) {
+    return this.post('editBooking', payload);
+  },
+
+  cancelBooking(payload) {
+    return this.post('cancelBooking', payload);
+  },
+
+  checkIn(payload) {
+    return this.post('checkIn', payload);
+  },
+
+  checkOut(payload) {
+    return this.post('checkOut', payload);
   }
 };
