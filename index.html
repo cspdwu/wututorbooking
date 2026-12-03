@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบจองห้องอาคารติวเตอร์ เซ็นเตอร์ | มหาวิทยาลัยวลัยลักษณ์</title>
+  <meta name="description" content="ระบบตรวจสอบห้องว่างและจองห้องออนไลน์ อาคารติวเตอร์ เซ็นเตอร์ มหาวิทยาลัยวลัยลักษณ์" />
+
+  <!-- Google Fonts: Sarabun -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Bootstrap 5.3 & Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+
+  <!-- SweetAlert2 -->
+  <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet" />
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Global Loading Overlay -->
+  <div id="loadingOverlay" class="loading-overlay d-none" aria-hidden="true">
+    <div class="loading-box text-center">
+      <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
+      <div id="loadingText" class="fw-semibold text-dark">กำลังโหลดข้อมูล...</div>
+    </div>
+  </div>
+
+  <!-- Mobile Top Header -->
+  <header class="mobile-header d-lg-none">
+    <div class="d-flex align-items-center gap-2">
+      <div class="brand-badge-sm"><i class="bi bi-building-check"></i></div>
+      <div>
+        <div class="fw-bold lh-sm text-white" style="font-size: 0.98rem;">จองห้องอาคารติวเตอร์ เซ็นเตอร์</div>
+        <div class="text-white-50" style="font-size: 0.72rem;">มหาวิทยาลัยวลัยลักษณ์</div>
+      </div>
+    </div>
+    <button class="btn btn-sm btn-outline-light rounded-pill px-3" data-nav="guide">
+      <i class="bi bi-question-circle me-1"></i>คู่มือ
+    </button>
+  </header>
+
+  <div class="app-wrapper">
+    <!-- Desktop Sidebar -->
+    <aside class="app-sidebar d-none d-lg-flex flex-column">
+      <div class="sidebar-brand">
+        <div class="brand-icon">
+          <i class="bi bi-building-check"></i>
+        </div>
+        <div>
+          <h1 class="h6 fw-bold mb-0 text-white">อาคารติวเตอร์ เซ็นเตอร์</h1>
+          <small class="text-white-50">มหาวิทยาลัยวลัยลักษณ์</small>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav flex-grow-1 mt-3" aria-label="เมนูหลัก">
+        <button class="nav-item-btn active" data-nav="calendar">
+          <i class="bi bi-calendar3"></i>
+          <span>ตารางการใช้ห้อง</span>
+        </button>
+        <button class="nav-item-btn" data-nav="booking">
+          <i class="bi bi-calendar-plus"></i>
+          <span>จองห้อง</span>
+        </button>
+        <button class="nav-item-btn" data-nav="mybooking">
+          <i class="bi bi-person-lines-fill"></i>
+          <span>รายการจองของฉัน</span>
+        </button>
+        <button class="nav-item-btn" data-nav="rooms">
+          <i class="bi bi-door-open"></i>
+          <span>ข้อมูลห้องและอุปกรณ์</span>
+        </button>
+        <button class="nav-item-btn" data-nav="guide">
+          <i class="bi bi-book"></i>
+          <span>คำแนะนำการใช้งาน</span>
+        </button>
+        <button class="nav-item-btn" data-nav="stats">
+          <i class="bi bi-bar-chart-line"></i>
+          <span>สถิติการใช้ห้อง</span>
+        </button>
+        <hr class="border-light opacity-25 my-3" />
+        <button class="nav-item-btn" data-nav="admin">
+          <i class="bi bi-shield-lock"></i>
+          <span>จัดการระบบ (Admin)</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="small text-white-50"><i class="bi bi-clock me-1"></i>เปิดให้บริการ 09:00 – 00:00 น.</div>
+        <div class="small text-white-50 mt-1"><i class="bi bi-lightning-charge me-1"></i>จองสำเร็จมีผลทันที</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="app-main">
+      <!-- Top Bar (Desktop) -->
+      <div class="page-hero mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div>
+            <span class="badge bg-white bg-opacity-25 text-white fw-normal mb-2 px-3 py-1 rounded-pill">
+              <i class="bi bi-stars me-1"></i>ระบบจองห้องออนไลน์แบบ Real-time
+            </span>
+            <h2 id="pageTitle" class="h4 fw-bold text-white mb-1">ตารางการใช้ห้องอาคารติวเตอร์ เซ็นเตอร์</h2>
+            <p id="pageSubtitle" class="text-white-50 mb-0 small">ตรวจสอบตารางห้องว่างและกิจกรรมประจำวันได้ทั้งรายวัน รายสัปดาห์ และรายเดือน</p>
+          </div>
+          <div class="d-flex gap-2">
+            <button id="btnQuickBook" class="btn btn-light text-primary fw-semibold rounded-pill px-4 shadow-sm" data-nav="booking">
+              <i class="bi bi-plus-circle-fill me-1"></i>จองห้องเลย
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 1: ตารางการใช้ห้อง (Calendar - หน้าแรก)            -->
+      <!-- ========================================================= -->
+      <section id="view-calendar" class="app-section">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+          <div class="card-body p-3 p-md-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+              <div class="d-flex flex-wrap align-items-center gap-2" id="calendarRoomFilter">
+                <!-- เติมปุ่มกรองห้องอัตโนมัติจาก API -->
+                <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 active" data-room-filter="ALL">ทุกห้อง</button>
+              </div>
+              <button type="button" id="btnRefreshCalendar" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                <i class="bi bi-arrow-clockwise me-1"></i>รีเฟรชตาราง
+              </button>
+            </div>
+            <div id="calendarContainer"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 2: จองห้อง (Booking - Real-time UX)                -->
+      <!-- ========================================================= -->
+      <section id="view-booking" class="app-section d-none">
+        <!-- Step 1: เลือกวันที่ & ดูห้องว่าง Real-time -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+          <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
+            <div class="d-flex align-items-center gap-2">
+              <span class="step-circle">1</span>
+              <div>
+                <h3 class="h6 fw-bold mb-0">ตรวจสอบสถานะห้องว่างแบบ Real-time</h3>
+                <small class="text-muted">เลือกวันที่ใช้งาน ระบบจะแสดงสถานะว่าง/ไม่ว่างของทุกห้องทันที</small>
+              </div>
+            </div>
+          </div>
+          <div class="card-body p-4">
+            <div class="row g-3 align-items-end mb-4">
+              <div class="col-md-5 col-lg-4">
+                <label for="bookingDate" class="form-label fw-semibold">วันที่ใช้งาน <span class="text-danger">*</span></label>
+                <input type="date" id="bookingDate" class="form-control form-control-lg rounded-3" required />
+              </div>
+              <div class="col-md-7 col-lg-8">
+                <div class="alert alert-info border-0 rounded-3 mb-0 py-2 px-3 small d-flex align-items-center gap-2">
+                  <i class="bi bi-info-circle-fill fs-5 text-primary"></i>
+                  <span>เปิดให้จองช่วงเวลา <strong>09:00 – 00:00 น.</strong> (ช่วงละ 1 ชั่วโมง) • คลิกที่การ์ดห้องด้านล่างเพื่อเลือกห้องที่ต้องการจอง</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Real-time Room Availability Cards -->
+            <div id="availabilityRoomCards" class="row g-3">
+              <div class="col-12 text-center text-muted py-4">กรุณาเลือกวันที่เพื่อตรวจสอบห้องว่าง</div>
+            </div>
+
+            <!-- Visual Hourly Time Slot Bar for Selected Room -->
+            <div id="slotTimelineWrapper" class="mt-4 p-3 rounded-4 bg-light border d-none">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div class="fw-semibold text-dark small">
+                  <i class="bi bi-clock-history text-primary me-1"></i>
+                  ตารางช่วงเวลารายชั่วโมง: <span id="slotTimelineRoomName" class="text-primary"></span>
+                </div>
+                <div class="d-flex gap-3 small">
+                  <span><span class="slot-dot bg-success"></span> ว่าง (คลิกเลือกได้)</span>
+                  <span><span class="slot-dot bg-danger"></span> ถูกจองแล้ว</span>
+                  <span><span class="slot-dot bg-secondary"></span> ผ่านไปแล้ว</span>
+                </div>
+              </div>
+              <div id="hourlySlotGrid" class="hourly-slot-grid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: ฟอร์มกรอกข้อมูลการจอง -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+          <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
+            <div class="d-flex align-items-center gap-2">
+              <span class="step-circle">2</span>
+              <div>
+                <h3 class="h6 fw-bold mb-0">กรอกข้อมูลการจองห้อง</h3>
+                <small class="text-muted">กรุณากรอกข้อมูลให้ครบถ้วนและถูกต้อง ระบบจะส่งรหัสการจองไปยังอีเมลของท่าน</small>
+              </div>
+            </div>
+          </div>
+          <div class="card-body p-4">
+            <form id="bookingForm" novalidate>
+              <!-- ข้อมูลห้องและเวลา -->
+              <div class="form-section-title mb-3">
+                <i class="bi bi-door-open-fill text-primary me-1"></i>รายละเอียดห้องและเวลาใช้งาน
+              </div>
+              <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                  <label for="bookingRoomId" class="form-label fw-semibold">ห้องที่จอง <span class="text-danger">*</span></label>
+                  <select id="bookingRoomId" class="form-select rounded-3" required>
+                    <option value="">-- กรุณาเลือกห้อง --</option>
+                  </select>
+                  <div class="invalid-feedback">กรุณาเลือกห้องที่ต้องการจอง</div>
+                </div>
+                <div class="col-6 col-md-3">
+                  <label for="bookingStartTime" class="form-label fw-semibold">เวลาเริ่มต้น <span class="text-danger">*</span></label>
+                  <select id="bookingStartTime" class="form-select rounded-3" required disabled>
+                    <option value="">-- เลือกเวลาเริ่ม --</option>
+                  </select>
+                  <div class="invalid-feedback">กรุณาเลือกเวลาเริ่มต้น</div>
+                </div>
+                <div class="col-6 col-md-3">
+                  <label for="bookingEndTime" class="form-label fw-semibold">เวลาสิ้นสุด <span class="text-danger">*</span></label>
+                  <select id="bookingEndTime" class="form-select rounded-3" required disabled>
+                    <option value="">-- เลือกเวลาสิ้นสุด --</option>
+                  </select>
+                  <div class="invalid-feedback">กรุณาเลือกเวลาสิ้นสุด</div>
+                </div>
+              </div>
+
+              <!-- กล่องแสดงอุปกรณ์ประจำห้องอัตโนมัติ -->
+              <div id="selectedRoomEquipmentBox" class="alert alert-light border rounded-3 mb-4 d-none">
+                <div class="row align-items-center g-2">
+                  <div class="col-md-8">
+                    <div class="small fw-bold text-primary mb-1"><i class="bi bi-tools me-1"></i>อุปกรณ์ประจำห้อง</div>
+                    <div id="selectedRoomEquipmentText" class="small text-dark"></div>
+                  </div>
+                  <div class="col-md-4 text-md-end">
+                    <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">
+                      <i class="bi bi-people-fill me-1"></i>ความจุสูงสุด <span id="selectedRoomCapacityText">0</span> คน
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ข้อมูลผู้จอง -->
+              <div class="form-section-title mb-3">
+                <i class="bi bi-person-vcard-fill text-primary me-1"></i>ข้อมูลผู้จอง
+              </div>
+              <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                  <label for="bookingEmail" class="form-label fw-semibold">อีเมลผู้จอง <span class="text-danger">*</span></label>
+                  <input type="email" id="bookingEmail" class="form-control rounded-3" placeholder="example@mail.wu.ac.th" required />
+                  <div class="form-text">ใช้รับรหัสการจอง และใช้ค้นหาเพื่อแก้ไข/ยกเลิก/เช็คอิน</div>
+                  <div class="invalid-feedback">กรุณากรอกรูปแบบอีเมลให้ถูกต้อง</div>
+                </div>
+                <div class="col-md-6">
+                  <label for="bookingStudentId" class="form-label fw-semibold">รหัสนักศึกษา (ตัวเลข 8 หลัก) <span class="text-danger">*</span></label>
+                  <input type="text" id="bookingStudentId" class="form-control rounded-3" inputmode="numeric" maxlength="8" placeholder="เช่น 67123456" required />
+                  <div class="invalid-feedback">รหัสนักศึกษาต้องเป็นตัวเลขเท่านั้น และครบ 8 หลัก</div>
+                </div>
+                <div class="col-md-6">
+                  <label for="bookingFullName" class="form-label fw-semibold">ชื่อ-สกุล <span class="text-danger">*</span></label>
+                  <input type="text" id="bookingFullName" class="form-control rounded-3" placeholder="เช่น นายสมชาย ใจดี" required />
+                  <div class="invalid-feedback">กรุณากรอกชื่อ-สกุลผู้จอง</div>
+                </div>
+                <div class="col-md-6">
+                  <label for="bookingPhone" class="form-label fw-semibold">เบอร์โทรศัพท์ (10 หลัก ขึ้นต้นด้วย 0) <span class="text-danger">*</span></label>
+                  <input type="tel" id="bookingPhone" class="form-control rounded-3" inputmode="numeric" maxlength="10" placeholder="เช่น 0812345678" required />
+                  <div class="invalid-feedback">เบอร์โทรศัพท์ต้องเป็นตัวเลข 10 หลัก และขึ้นต้นด้วยเลข 0</div>
+                </div>
+                <div class="col-md-12">
+                  <label for="bookingSchool" class="form-label fw-semibold">สำนักวิชา <span class="text-danger">*</span></label>
+                  <select id="bookingSchool" class="form-select rounded-3" required>
+                    <option value="">-- กรุณาเลือกสำนักวิชา --</option>
+                    <option value="การจัดการ">การจัดการ</option>
+                    <option value="การบัญชีและการเงิน">การบัญชีและการเงิน</option>
+                    <option value="เทคโนโลยีการเกษตรและอุตสาหกรรมอาหาร">เทคโนโลยีการเกษตรและอุตสาหกรรมอาหาร</option>
+                    <option value="นิติศาสตร์">นิติศาสตร์</option>
+                    <option value="พยาบาลศาสตร์">พยาบาลศาสตร์</option>
+                    <option value="แพทยศาสตร์">แพทยศาสตร์</option>
+                    <option value="เภสัชศาสตร์">เภสัชศาสตร์</option>
+                    <option value="รัฐศาสตร์และรัฐประศาสนศาสตร์">รัฐศาสตร์และรัฐประศาสนศาสตร์</option>
+                    <option value="วิทยาศาสตร์">วิทยาศาสตร์</option>
+                    <option value="วิศวกรรมศาสตร์และเทคโนโลยี">วิศวกรรมศาสตร์และเทคโนโลยี</option>
+                    <option value="ศึกษาศาสตร์">ศึกษาศาสตร์</option>
+                    <option value="ศิลปศาสตร์">ศิลปศาสตร์</option>
+                    <option value="สถาปัตยกรรมศาสตร์และการออกแบบ">สถาปัตยกรรมศาสตร์และการออกแบบ</option>
+                    <option value="สหเวชศาสตร์">สหเวชศาสตร์</option>
+                    <option value="สาธารณสุขศาสตร์">สาธารณสุขศาสตร์</option>
+                    <option value="สารสนเทศศาสตร์">สารสนเทศศาสตร์</option>
+                    <option value="วิทยาลัยทันตแพทยศาสตร์นานาชาติ">วิทยาลัยทันตแพทยศาสตร์นานาชาติ</option>
+                    <option value="วิทยาลัยสัตวแพทยศาสตร์อัครราชกุมารี">วิทยาลัยสัตวแพทยศาสตร์อัครราชกุมารี</option>
+                  </select>
+                  <div class="invalid-feedback">กรุณาเลือกสำนักวิชา</div>
+                </div>
+              </div>
+
+              <!-- รายละเอียดกิจกรรม -->
+              <div class="form-section-title mb-3">
+                <i class="bi bi-journal-text text-primary me-1"></i>รายละเอียดกิจกรรมและการใช้งาน
+              </div>
+              <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                  <label for="bookingTopicType" class="form-label fw-semibold">หัวข้อการจองห้องเพื่อ <span class="text-danger">*</span></label>
+                  <select id="bookingTopicType" class="form-select rounded-3" required>
+                    <option value="">-- เลือกหัวข้อ --</option>
+                    <option value="ประชุม">ประชุม</option>
+                    <option value="ติวสอบ">ติวสอบ</option>
+                    <option value="เรียน">เรียน</option>
+                    <option value="อื่นๆ">อื่นๆ</option>
+                  </select>
+                  <div class="invalid-feedback">กรุณาเลือกหัวข้อการจอง</div>
+                </div>
+                <div class="col-md-8">
+                  <label for="bookingActivityName" class="form-label fw-semibold">ชื่อกิจกรรม/การประชุม <span class="text-danger">*</span></label>
+                  <input type="text" id="bookingActivityName" class="form-control rounded-3" placeholder="เช่น ประชุมเตรียมงานรับน้อง / ติวสอบปลายภาคแคลคูลัส" required />
+                  <div class="invalid-feedback">กรุณากรอกชื่อกิจกรรมหรือการประชุม</div>
+                </div>
+                <div class="col-md-4">
+                  <label for="bookingAttendees" class="form-label fw-semibold">จำนวนผู้เข้าร่วม (คน) <span class="text-danger">*</span></label>
+                  <input type="number" id="bookingAttendees" class="form-control rounded-3" min="1" placeholder="ระบุจำนวนคน" required />
+                  <div id="attendeesFeedback" class="invalid-feedback">กรุณาระบุจำนวนผู้เข้าร่วมเป็นตัวเลขที่ไม่เกินความจุห้อง</div>
+                </div>
+                <div class="col-md-8">
+                  <label for="bookingAdvisor" class="form-label fw-semibold">อาจารย์ที่ปรึกษา/ที่ปรึกษากิจกรรม <span class="text-danger">*</span></label>
+                  <input type="text" id="bookingAdvisor" class="form-control rounded-3" placeholder="ระบุชื่อ-สกุล อาจารย์ที่ปรึกษา" required />
+                  <div class="invalid-feedback">กรุณากรอกชื่ออาจารย์ที่ปรึกษาหรือที่ปรึกษากิจกรรม</div>
+                </div>
+              </div>
+
+              <!-- การยอมรับข้อตกลง -->
+              <div class="terms-box p-3 rounded-4 mb-4">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" id="bookingAcceptedTerms" required />
+                  <label class="form-check-label small text-dark" for="bookingAcceptedTerms">
+                    <strong>ข้อตกลงการใช้งาน:</strong> “ข้าพเจ้า จะดูแลสถานที่ อุปกรณ์ และสื่อ/โสตทัศนูปกรณ์ให้อยู่ในความเรียบร้อย คงสภาพเดิม รวมถึงรักษาความสะอาด และหากเกิดการชำรุดเสียหายใด ๆ ที่เกิดจากการใช้งานดังกล่าวข้างต้น ข้าพเจ้ายินดีรับผิดชอบทุกประการ”
+                  </label>
+                  <div class="invalid-feedback">กรุณาติ๊กยอมรับข้อตกลงก่อนยืนยันการจอง</div>
+                </div>
+              </div>
+
+              <div class="d-flex flex-wrap justify-content-end gap-2">
+                <button type="button" id="btnResetBookingForm" class="btn btn-light border rounded-pill px-4">
+                  <i class="bi bi-arrow-counterclockwise me-1"></i>ล้างข้อมูล
+                </button>
+                <button type="submit" id="btnSubmitBooking" class="btn btn-gradient-primary rounded-pill px-5 py-2 fw-semibold shadow-sm">
+                  <i class="bi bi-check-circle-fill me-1"></i>ยืนยันการจองห้อง
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 3: รายการจองของฉัน (เตรียมรองรับ Phase 3)           -->
+      <!-- ========================================================= -->
+      <section id="view-mybooking" class="app-section d-none">
+        <div class="card border-0 shadow-sm rounded-4 p-5 text-center">
+          <div class="display-5 text-primary mb-3"><i class="bi bi-camera-video"></i></div>
+          <h3 class="h5 fw-bold">รายการจองของฉัน &amp; ระบบเช็คอิน/เช็คเอาท์</h3>
+          <p class="text-muted mb-0">ส่วนนี้จะเชื่อมต่อระบบค้นหาด้วยอีเมล+รหัสนักศึกษา การแก้ไข/ยกเลิก และการถ่ายภาพสดเช็คอิน/เช็คเอาท์ใน <strong>Phase 3</strong></p>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 4: ข้อมูลห้องและอุปกรณ์                             -->
+      <!-- ========================================================= -->
+      <section id="view-rooms" class="app-section d-none">
+        <div id="roomsCatalogGrid" class="row g-4">
+          <div class="col-12 text-center text-muted py-5">กำลังโหลดข้อมูลห้อง...</div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 5: คำแนะนำการใช้งานระบบ (ข้อความ + รูปภาพประกอบ)    -->
+      <!-- ========================================================= -->
+      <section id="view-guide" class="app-section d-none">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+          <div class="card-body p-4">
+            <h3 class="h5 fw-bold text-primary mb-1"><i class="bi bi-book-half me-2"></i>ขั้นตอนการใช้งานระบบจองห้องอาคารติวเตอร์ เซ็นเตอร์</h3>
+            <p class="text-muted small mb-4">นักศึกษาสามารถดำเนินการจองและเช็คอินด้วยตนเองผ่านมือถือหรือคอมพิวเตอร์ได้ตาม 4 ขั้นตอนด้านล่าง</p>
+
+            <div class="row g-4">
+              <div class="col-md-6">
+                <div class="guide-card h-100">
+                  <div class="guide-illustration">
+                    <i class="bi bi-calendar2-week"></i>
+                    <span class="guide-step-badge">ขั้นตอนที่ 1</span>
+                  </div>
+                  <div class="p-3">
+                    <h4 class="h6 fw-bold mb-2">ตรวจสอบตารางห้องว่าง</h4>
+                    <p class="small text-muted mb-0">
+                      เปิดหน้า <strong>"ตารางการใช้ห้อง"</strong> เพื่อดูตารางรายวัน รายสัปดาห์ หรือรายเดือน แยกสีตามห้อง หรือไปที่หน้า <strong>"จองห้อง"</strong> แล้วเลือกวันที่ ระบบจะแสดงสถานะว่างและช่วงเวลาที่ไม่ว่างให้ทันทีแบบ Real-time
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <div class="guide-card h-100">
+                  <div class="guide-illustration guide-bg-teal">
+                    <i class="bi bi-ui-checks"></i>
+                    <span class="guide-step-badge">ขั้นตอนที่ 2</span>
+                  </div>
+                  <div class="p-3">
+                    <h4 class="h6 fw-bold mb-2">เลือกช่วงเวลาและกรอกแบบฟอร์ม</h4>
+                    <p class="small text-muted mb-0">
+                      เลือกห้องและช่วงเวลาที่ว่าง (เปิดให้บริการ 09:00 – 00:00 น. ช่วงละ 1 ชั่วโมง) กรอกข้อมูลนักศึกษาให้ครบถ้วนและยอมรับข้อตกลง เมื่อกดยืนยัน <strong>การจองจะมีผลทันทีโดยไม่ต้องรออนุมัติ</strong> พร้อมรับรหัสการจองทางอีเมล
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <div class="guide-card h-100">
+                  <div class="guide-illustration guide-bg-indigo">
+                    <i class="bi bi-camera"></i>
+                    <span class="guide-step-badge">ขั้นตอนที่ 3</span>
+                  </div>
+                  <div class="p-3">
+                    <h4 class="h6 fw-bold mb-2">เช็คอินด้วยภาพถ่ายสดภายใน &plusmn;10 นาที</h4>
+                    <p class="small text-muted mb-0">
+                      เมื่อถึงเวลานัดหมาย ให้เข้าเมนู <strong>"รายการจองของฉัน"</strong> ค้นหาด้วยอีเมลและรหัสนักศึกษา แล้วกดเช็คอินพร้อมถ่ายภาพสภาพห้องก่อนใช้งาน (บังคับถ่ายสดจากกล้อง) <strong>หากไม่เช็คอินภายใน 10 นาที ระบบจะคืนห้องว่างให้อัตโนมัติ</strong>
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <div class="guide-card h-100">
+                  <div class="guide-illustration guide-bg-sky">
+                    <i class="bi bi-check2-circle"></i>
+                    <span class="guide-step-badge">ขั้นตอนที่ 4</span>
+                  </div>
+                  <div class="p-3">
+                    <h4 class="h6 fw-bold mb-2">จัดเก็บความเรียบร้อยและเช็คเอาท์</h4>
+                    <p class="small text-muted mb-0">
+                      เมื่อใช้งานเสร็จสิ้น กรุณาปิดอุปกรณ์ไฟฟ้า เครื่องปรับอากาศ จัดเก็บโต๊ะเก้าอี้และรักษาความสะอาดให้อยู่ในสภาพเดิม จากนั้นกดปุ่ม <strong>เช็คเอาท์</strong> พร้อมถ่ายภาพสภาพห้องหลังใช้งาน
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ระเบียบสำคัญ -->
+            <div class="alert alert-warning border-0 rounded-4 mt-4 mb-0 p-3">
+              <h5 class="h6 fw-bold text-dark mb-2"><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>ข้อควรปฏิบัติและระเบียบการใช้ห้อง</h5>
+              <ul class="small text-dark mb-0 ps-3">
+                <li>สามารถแก้ไขวัน-เวลา หรือยกเลิกการจองได้ก่อนถึงเวลาเริ่มต้นเท่านั้น</li>
+                <li>ห้ามนำอาหารที่มีกลิ่นแรงเข้ามาภายในห้อง และกรุณานำขยะออกไปทิ้งทุกครั้งหลังใช้งาน</li>
+                <li>หากพบอุปกรณ์ชำรุดก่อนเข้าใช้งาน กรุณาถ่ายภาพเก็บไว้และแจ้งเจ้าหน้าที่อาคารติวเตอร์ เซ็นเตอร์ทันที</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 6: สถิติการใช้ห้อง (เตรียมรองรับ Phase 4)           -->
+      <!-- ========================================================= -->
+      <section id="view-stats" class="app-section d-none">
+        <div class="card border-0 shadow-sm rounded-4 p-5 text-center">
+          <div class="display-5 text-primary mb-3"><i class="bi bi-bar-chart-fill"></i></div>
+          <h3 class="h5 fw-bold">สถิติการใช้ห้องอาคารติวเตอร์ เซ็นเตอร์</h3>
+          <p class="text-muted mb-0">Dashboard สรุปภาพรวม KPI Cards และกราฟสถิติ Chart.js จะพร้อมใช้งานใน <strong>Phase 4</strong></p>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 7: จัดการระบบ Admin (เตรียมรองรับ Phase 4)         -->
+      <!-- ========================================================= -->
+      <section id="view-admin" class="app-section d-none">
+        <div class="card border-0 shadow-sm rounded-4 p-5 text-center">
+          <div class="display-5 text-primary mb-3"><i class="bi bi-shield-lock-fill"></i></div>
+          <h3 class="h5 fw-bold">ระบบจัดการสำหรับผู้ดูแลระบบ (Admin)</h3>
+          <p class="text-muted mb-0">ระบบล็อกอิน Admin, จัดการห้อง, วันปิดทำการ, ตรวจภาพเช็คอิน และดู Audit Log จะพร้อมใช้งานใน <strong>Phase 4</strong></p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav d-lg-none" aria-label="เมนูมือถือ">
+    <button class="bottom-nav-btn active" data-nav="calendar">
+      <i class="bi bi-calendar3"></i>
+      <span>ปฏิทิน</span>
+    </button>
+    <button class="bottom-nav-btn" data-nav="booking">
+      <i class="bi bi-calendar-plus"></i>
+      <span>จองห้อง</span>
+    </button>
+    <button class="bottom-nav-btn" data-nav="mybooking">
+      <i class="bi bi-person-lines-fill"></i>
+      <span>ของฉัน</span>
+    </button>
+    <button class="bottom-nav-btn" data-nav="rooms">
+      <i class="bi bi-door-open"></i>
+      <span>ห้อง</span>
+    </button>
+    <button class="bottom-nav-btn" data-nav="admin">
+      <i class="bi bi-shield-lock"></i>
+      <span>Admin</span>
+    </button>
+  </nav>
+
+  <!-- Modal แสดงรายละเอียดกิจกรรมเมื่อคลิกบนปฏิทิน (PDPA Safe) -->
+  <div class="modal fade" id="calendarEventModal" tabindex="-1" aria-labelledby="calendarEventModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4 shadow">
+        <div id="eventModalHeader" class="modal-header text-white border-0 rounded-top-4">
+          <div>
+            <span id="eventModalStatus" class="badge bg-white text-dark rounded-pill mb-1"></span>
+            <h5 class="modal-title fw-bold" id="calendarEventModalLabel">รายละเอียดการจอง</h5>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="ปิด"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="event-detail-list">
+            <div class="event-detail-row">
+              <span class="detail-label"><i class="bi bi-door-open me-2 text-primary"></i>ห้อง</span>
+              <span id="eventModalRoom" class="detail-value fw-bold"></span>
+            </div>
+            <div class="event-detail-row">
+              <span class="detail-label"><i class="bi bi-tag me-2 text-primary"></i>หัวข้อการจอง</span>
+              <span id="eventModalTopic" class="detail-value"></span>
+            </div>
+            <div class="event-detail-row">
+              <span class="detail-label"><i class="bi bi-card-heading me-2 text-primary"></i>กิจกรรม/การประชุม</span>
+              <span id="eventModalActivity" class="detail-value fw-semibold"></span>
+            </div>
+            <div class="event-detail-row">
+              <span class="detail-label"><i class="bi bi-person me-2 text-primary"></i>ผู้จอง</span>
+              <span id="eventModalBooker" class="detail-value"></span>
+            </div>
+            <div class="event-detail-row">
+              <span class="detail-label"><i class="bi bi-calendar-event me-2 text-primary"></i>วันที่</span>
+              <span id="eventModalDate" class="detail-value"></span>
+            </div>
+            <div class="event-detail-row">
+              <span class="detail-label"><i class="bi bi-clock me-2 text-primary"></i>เวลา</span>
+              <span id="eventModalTime" class="detail-value fw-bold text-primary"></span>
+            </div>
+            <div class="event-detail-row border-0 pb-0">
+              <span class="detail-label"><i class="bi bi-people me-2 text-primary"></i>จำนวนผู้เข้าร่วม</span>
+              <span id="eventModalAttendees" class="detail-value"></span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0 px-4 pb-4">
+          <button type="button" class="btn btn-light border rounded-pill px-4" data-bs-dismiss="modal">ปิดหน้าต่าง</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vendor Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+
+  <!-- App Scripts -->
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/calendar.js"></script>
+  <script src="js/booking.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
