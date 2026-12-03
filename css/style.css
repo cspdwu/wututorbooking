@@ -21,7 +21,7 @@
 }
 
 body {
-  font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
   background-color: var(--wu-bg);
   color: var(--wu-text);
   margin: 0;
@@ -556,7 +556,7 @@ body {
 
 /* FullCalendar Theme Adjustments */
 .fc {
-  font-family: 'Sarabun', sans-serif !important;
+  font-family: 'Noto Sans Thai', sans-serif !important;
 }
 
 .fc .fc-toolbar {
