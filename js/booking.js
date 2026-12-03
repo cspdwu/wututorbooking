@@ -542,6 +542,9 @@ const BookingModule = {
       Utils.showLoading('กำลังบันทึกการจองและส่งอีเมลยืนยัน...');
       const result = await API.createBooking(p);
 
+      // ปิดตัวหมุน Loading ทันทีก่อนแสดง SweetAlert2 เพื่อไม่ให้บังปุ่ม "เรียบร้อย"
+      Utils.hideLoading();
+
       await Swal.fire({
         icon: 'success',
         title: 'จองห้องสำเร็จ!',
@@ -564,16 +567,17 @@ const BookingModule = {
 
       this.resetForm(true);
       await this.loadAvailability(p.bookingDate);
-      CalendarModule.loadEvents(false);
+      await CalendarModule.loadEvents(false);
     } catch (err) {
-      Swal.fire({
+      Utils.hideLoading();
+      await Swal.fire({
         icon: 'error',
         title: 'ไม่สามารถจองห้องได้',
         text: err.message,
         confirmButtonText: 'ตกลง'
       });
-      // โหลดสถานะห้องว่างใหม่เผื่อมีผู้จองตัดหน้าไปก่อน
-      this.loadAvailability(p.bookingDate);
+      // โหลดสถานะห้องว่างใหม่หลังจากผู้ใช้กดปิดแจ้งเตือนแล้ว
+      await this.loadAvailability(p.bookingDate);
     } finally {
       if (submitBtn) submitBtn.disabled = false;
       Utils.hideLoading();
