@@ -5,6 +5,10 @@
 
 const CHART_PALETTE = ['#0d6efd', '#0d9488', '#6366f1', '#0284c7', '#f59e0b', '#ec4899', '#10b981', '#8b5cf6', '#f97316', '#14b8a6'];
 
+if (typeof Chart !== 'undefined') {
+  Chart.defaults.font.family = "'Noto Sans Thai', sans-serif";
+}
+
 const StatsModule = {
   charts: {},
 
