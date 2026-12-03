@@ -5,7 +5,7 @@
 
 const FRONTEND_CONFIG = {
   // เปลี่ยน URL ด้านล่างเป็น Web App URL ที่ได้จากการ Deploy ใน Phase 1/2
-  GAS_WEB_APP_URL: 'https://script.google.com/macros/s/PUT_YOUR_DEPLOYMENT_ID_HERE/exec',
+  GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxAthccXT0AHhJBdiw1SuDXu0o6f7pRWwl8Q4yAqT0NQQA6xnkG8RFdMTRBkM1gp94n/exec',
 
   APP_NAME: 'ระบบจองห้องอาคารติวเตอร์ เซ็นเตอร์',
   UNIVERSITY_NAME: 'มหาวิทยาลัยวลัยลักษณ์',
