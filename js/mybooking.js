@@ -721,11 +721,11 @@ const MyBookingModule = {
     const fontSizeSub = Math.max(12, Math.round(targetWidth * 0.018));
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = `bold ${fontSizeMain}px Sarabun, sans-serif`;
+    ctx.font = `bold ${fontSizeMain}px 'Noto Sans Thai', sans-serif`;
     ctx.fillText(line1, 14, targetHeight - barHeight + Math.round(barHeight * 0.42));
 
     ctx.fillStyle = '#bae6fd';
-    ctx.font = `${fontSizeSub}px Sarabun, sans-serif`;
+    ctx.font = `${fontSizeSub}px 'Noto Sans Thai', sans-serif`;
     ctx.fillText(line2, 14, targetHeight - barHeight + Math.round(barHeight * 0.8));
 
     // บีบอัดเป็น JPEG Quality 0.65
