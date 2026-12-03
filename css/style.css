@@ -588,3 +588,54 @@ body {
   padding: 2px 4px !important;
   font-size: 0.8rem !important;
 }
+/* === Phase 4 Additions: KPI Cards, Charts & Admin Panel === */
+.btn-xs { padding: 2px 8px; font-size: 0.74rem; }
+
+.kpi-card {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+  border-left: 5px solid #0d6efd;
+  transition: transform 0.15s ease;
+}
+.kpi-card:hover { transform: translateY(-2px); }
+.kpi-label { font-size: 0.82rem; color: #64748b; font-weight: 600; }
+.kpi-value { font-size: 1.45rem; font-weight: 700; color: #0f172a; margin-top: 4px; line-height: 1.25; }
+.kpi-sub { font-size: 0.75rem; color: #94a3b8; margin-top: 4px; }
+.kpi-icon { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0; }
+
+.kpi-blue { border-left-color: #0d6efd; }
+.kpi-blue .kpi-icon { background: #dbeafe; color: #0d6efd; }
+.kpi-emerald { border-left-color: #10b981; }
+.kpi-emerald .kpi-icon { background: #d1fae5; color: #059669; }
+.kpi-sky { border-left-color: #0284c7; }
+.kpi-sky .kpi-icon { background: #e0f2fe; color: #0284c7; }
+.kpi-indigo { border-left-color: #6366f1; }
+.kpi-indigo .kpi-icon { background: #e0e7ff; color: #4f46e5; }
+.kpi-rose { border-left-color: #e11d48; }
+.kpi-rose .kpi-icon { background: #ffe4e6; color: #be123c; }
+.kpi-amber { border-left-color: #f59e0b; }
+.kpi-amber .kpi-icon { background: #fef3c7; color: #b45309; }
+.kpi-teal { border-left-color: #0d9488; }
+.kpi-teal .kpi-icon { background: #ccfbf1; color: #0f766e; }
+
+.chart-box { position: relative; height: 280px; width: 100%; }
+
+.admin-avatar {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: var(--wu-gradient); color: #ffffff;
+  display: flex; align-items: center; justify-content: center; font-size: 1.35rem;
+}
+
+.admin-tabs-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-tab-btn {
+  border: 1px solid #cbd5e1; background: #ffffff; color: #475569;
+  padding: 8px 16px; border-radius: 999px; font-size: 0.9rem; font-weight: 600;
+  cursor: pointer; transition: all 0.15s ease;
+}
+.admin-tab-btn:hover { border-color: var(--wu-primary); color: var(--wu-primary); }
+.admin-tab-btn.active {
+  background: var(--wu-gradient); border-color: transparent; color: #ffffff;
+  box-shadow: 0 4px 12px rgba(13, 110, 253, 0.25);
+}
