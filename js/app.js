@@ -18,10 +18,14 @@ const App = {
 
       CalendarModule.init(this.rooms);
       BookingModule.init(this.rooms);
+      if (typeof MyBookingModule !== 'undefined') {
+        MyBookingModule.init();
+      }
       this.renderRoomsCatalog(this.rooms);
 
       await CalendarModule.loadEvents(false);
     } catch (err) {
+      Utils.hideLoading();
       Swal.fire({
         icon: 'error',
         title: 'ไม่สามารถเชื่อมต่อระบบได้',
@@ -45,17 +49,14 @@ const App = {
     if (!viewName) return;
     this.currentView = viewName;
 
-    // สลับ Section
     document.querySelectorAll('.app-section').forEach((sec) => {
       sec.classList.toggle('d-none', sec.id !== `view-${viewName}`);
     });
 
-    // อัปเดตสถานะ Active บน Sidebar และ Mobile Bottom Nav
     document.querySelectorAll('.nav-item-btn, .bottom-nav-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.getAttribute('data-nav') === viewName);
     });
 
-    // อัปเดตหัวข้อบน Hero Banner
     const meta = FRONTEND_CONFIG.PAGE_META[viewName];
     if (meta) {
       const titleEl = document.getElementById('pageTitle');
@@ -64,7 +65,6 @@ const App = {
       if (subEl) subEl.textContent = meta.subtitle;
     }
 
-    // โหลดข้อมูลเฉพาะหน้าที่เปิด
     if (viewName === 'calendar') {
       CalendarModule.resize();
     } else if (viewName === 'booking') {
