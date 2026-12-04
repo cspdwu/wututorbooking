@@ -57,7 +57,7 @@
         <button class="nav-item-btn" data-nav="admin"><i class="bi bi-shield-lock"></i><span>จัดการระบบ (Admin)</span></button>
       </nav>
       <div class="sidebar-footer">
-        <div class="small text-white-50"><i class="bi bi-clock me-1"></i>เปิดให้บริการ 09:00 – 00:00 น.</div>
+        <div class="small text-white-50"><i class="bi bi-clock me-1"></i>เปิดจองตามเวลาของแต่ละห้อง</div>
         <div class="small text-white-50 mt-1"><i class="bi bi-lightning-charge me-1"></i>จองสำเร็จมีผลทันที</div>
       </div>
     </aside>
@@ -115,7 +115,7 @@
               <div class="col-md-7 col-lg-8">
                 <div class="alert alert-info border-0 rounded-3 mb-0 py-2 px-3 small d-flex align-items-center gap-2">
                   <i class="bi bi-info-circle-fill fs-5 text-primary"></i>
-                  <span>เปิดให้จองตามช่วงเวลาเปิดปิดของแต่ละห้อง <strong>09:00 เป็นต้นไป </strong> (ช่วงละ 1 ชั่วโมง) • คลิกที่การ์ดห้องด้านล่างเพื่อเลือกห้อง</span>
+                  <span>เปิดให้จองตามเวลาเปิด-ปิดของแต่ละห้อง (ช่วงละ 1 ชั่วโมง) • คลิกที่การ์ดห้องด้านล่างเพื่อเลือกห้อง</span>
                 </div>
               </div>
             </div>
@@ -342,7 +342,7 @@
                   <div class="guide-illustration guide-bg-teal"><i class="bi bi-ui-checks"></i><span class="guide-step-badge">ขั้นตอนที่ 2</span></div>
                   <div class="p-3">
                     <h4 class="h6 fw-bold mb-2">เลือกช่วงเวลาและกรอกแบบฟอร์ม</h4>
-                    <p class="small text-muted mb-0">เลือกห้องและเวลา (09:00–00:00 น. ช่วงละ 1 ชม.) กรอกข้อมูลให้ครบและยอมรับข้อตกลง <strong>จองสำเร็จมีผลทันที</strong> พร้อมรับรหัสการจองทางอีเมล</p>
+                    <p class="small text-muted mb-0">เลือกห้องและเวลาตามช่วงเปิดให้บริการของห้อง (ช่วงละ 1 ชม.) กรอกข้อมูลให้ครบและยอมรับข้อตกลง <strong>จองสำเร็จมีผลทันที</strong> พร้อมรับรหัสการจองทางอีเมล</p>
                   </div>
                 </div>
               </div>
@@ -351,7 +351,7 @@
                   <div class="guide-illustration guide-bg-indigo"><i class="bi bi-camera"></i><span class="guide-step-badge">ขั้นตอนที่ 3</span></div>
                   <div class="p-3">
                     <h4 class="h6 fw-bold mb-2">เช็คอินด้วยภาพถ่ายสดภายใน &plusmn;10 นาที</h4>
-                    <p class="small text-muted mb-0">เข้าเมนู <strong>"รายการจองของฉัน"</strong> ค้นหาด้วยอีเมล+รหัสนักศึกษา แล้วกดเช็คอินพร้อมถ่ายภาพสดก่อนใช้งาน <strong>หากไม่เช็คอินภายใน 10 นาที ระบบจะคืนห้องว่างอัตโนมัติ</strong></p>
+                    <p class="small text-muted mb-0">เข้าเมนู <strong>"รายการจองของฉัน"</strong> ค้นหาด้วยอีเมล+รหัสนักศึกษา แล้วกดเช็คอินพร้อมถ่ายภาพสดก่อนใช้งาน <strong>หากไม่เช็คอินภายในเวลาที่กำหนด ระบบจะคืนห้องว่างอัตโนมัติ</strong></p>
                   </div>
                 </div>
               </div>
@@ -509,11 +509,11 @@
           <div id="admin-pane-rooms" class="admin-tab-pane d-none">
             <div class="card border-0 shadow-sm rounded-4">
               <div class="card-header bg-white border-0 pt-4 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
-  <h4 class="h6 fw-bold mb-0">จัดการข้อมูลห้องและเงื่อนไขการจอง</h4>
-  <button type="button" id="btnAdminOpenAddRoom" class="btn btn-sm btn-gradient-primary rounded-pill px-3 fw-semibold">
-    <i class="bi bi-plus-lg me-1"></i>เพิ่มห้องใหม่
-  </button>
-</div>
+                <h4 class="h6 fw-bold mb-0">จัดการข้อมูลห้องและเงื่อนไขการจอง</h4>
+                <button type="button" id="btnAdminOpenAddRoom" class="btn btn-sm btn-gradient-primary rounded-pill px-3 fw-semibold">
+                  <i class="bi bi-plus-lg me-1"></i>เพิ่มห้องใหม่
+                </button>
+              </div>
               <div class="card-body p-0 mt-2">
                 <div class="table-responsive">
                   <table class="table table-hover align-middle mb-0">
@@ -681,76 +681,76 @@
   </div>
 
   <!-- Modal 4: [Admin] เพิ่ม / แก้ไขข้อมูลห้อง -->
-<div class="modal fade" id="adminEditRoomModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
-    <div class="modal-content border-0 rounded-4 shadow">
-      <div class="modal-header bg-primary text-white border-0 rounded-top-4">
-        <h5 id="adminRoomModalTitle" class="modal-title fw-bold mb-0"><i class="bi bi-door-open me-2"></i>แก้ไขข้อมูลห้อง</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="ปิด"></button>
-      </div>
-      <form id="adminEditRoomForm">
-        <div class="modal-body p-4">
-          <input type="hidden" id="editRoomId" />
-          <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">ชื่อห้อง <span class="text-danger">*</span></label>
-              <input type="text" id="editRoomName" class="form-control rounded-3" placeholder="เช่น ห้องติว 3" required />
-            </div>
-            <div class="col-md-3">
-              <label class="form-label small fw-semibold">ความจุ (คน) <span class="text-danger">*</span></label>
-              <input type="number" id="editRoomCapacity" class="form-control rounded-3" min="1" required />
-            </div>
-            <div class="col-md-3">
-              <label class="form-label small fw-semibold">Auto-release (นาที)</label>
-              <input type="number" id="editRoomAutoRelease" class="form-control rounded-3" min="5" max="60" value="10" required />
-            </div>
-            <div class="col-md-4">
-              <label class="form-label small fw-semibold">สถานะห้อง</label>
-              <select id="editRoomStatus" class="form-select rounded-3">
-                <option value="เปิดใช้งาน">เปิดใช้งาน</option>
-                <option value="ปิดปรับปรุง">ปิดปรับปรุง</option>
-              </select>
-            </div>
-            <div class="col-6 col-md-4">
-              <label class="form-label small fw-semibold">เวลาเปิดให้จอง <span class="text-danger">*</span></label>
-              <select id="editRoomOpenHour" class="form-select rounded-3" required></select>
-            </div>
-            <div class="col-6 col-md-4">
-              <label class="form-label small fw-semibold">เวลาปิดให้จอง <span class="text-danger">*</span></label>
-              <select id="editRoomCloseHour" class="form-select rounded-3" required></select>
-            </div>
-            <div class="col-md-4">
-              <label class="form-label small fw-semibold">สีประจำห้อง</label>
-              <input type="color" id="editRoomColor" class="form-control form-control-color w-100 rounded-3" value="#0D6EFD" />
-            </div>
-            <div class="col-md-4">
-              <label class="form-label small fw-semibold">ผู้รับผิดชอบ</label>
-              <input type="text" id="editRoomManager" class="form-control rounded-3" placeholder="เจ้าหน้าที่อาคารติวเตอร์ เซ็นเตอร์" />
-            </div>
-            <div class="col-md-4">
-              <label class="form-label small fw-semibold">ลิงก์รูปภาพห้อง (URL)</label>
-              <input type="url" id="editRoomImageUrl" class="form-control rounded-3" placeholder="https://..." />
-            </div>
-            <div class="col-12">
-              <label class="form-label small fw-semibold">อุปกรณ์ประจำห้อง (คั่นด้วยเครื่องหมายจุลภาค ,)</label>
-              <textarea id="editRoomEquipment" class="form-control rounded-3" rows="2" placeholder="เช่น สมาร์ททีวี, กระดานไวท์บอร์ด, เครื่องปรับอากาศ, Wi-Fi"></textarea>
-            </div>
-            <div class="col-12">
-              <label class="form-label small fw-semibold">รายละเอียดห้อง</label>
-              <textarea id="editRoomDescription" class="form-control rounded-3" rows="2" placeholder="รายละเอียดเพิ่มเติมของห้อง"></textarea>
+  <div class="modal fade" id="adminEditRoomModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content border-0 rounded-4 shadow">
+        <div class="modal-header bg-primary text-white border-0 rounded-top-4">
+          <h5 id="adminRoomModalTitle" class="modal-title fw-bold mb-0"><i class="bi bi-door-open me-2"></i>แก้ไขข้อมูลห้อง</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="ปิด"></button>
+        </div>
+        <form id="adminEditRoomForm">
+          <div class="modal-body p-4">
+            <input type="hidden" id="editRoomId" />
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">ชื่อห้อง <span class="text-danger">*</span></label>
+                <input type="text" id="editRoomName" class="form-control rounded-3" placeholder="เช่น ห้องติว 3" required />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold">ความจุ (คน) <span class="text-danger">*</span></label>
+                <input type="number" id="editRoomCapacity" class="form-control rounded-3" min="1" required />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold">Auto-release (นาที)</label>
+                <input type="number" id="editRoomAutoRelease" class="form-control rounded-3" min="5" max="60" value="10" required />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">สถานะห้อง</label>
+                <select id="editRoomStatus" class="form-select rounded-3">
+                  <option value="เปิดใช้งาน">เปิดใช้งาน</option>
+                  <option value="ปิดปรับปรุง">ปิดปรับปรุง</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-4">
+                <label class="form-label small fw-semibold">เวลาเปิดให้จอง <span class="text-danger">*</span></label>
+                <select id="editRoomOpenHour" class="form-select rounded-3" required></select>
+              </div>
+              <div class="col-6 col-md-4">
+                <label class="form-label small fw-semibold">เวลาปิดให้จอง <span class="text-danger">*</span></label>
+                <select id="editRoomCloseHour" class="form-select rounded-3" required></select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">สีประจำห้อง</label>
+                <input type="color" id="editRoomColor" class="form-control form-control-color w-100 rounded-3" value="#0D6EFD" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">ผู้รับผิดชอบ</label>
+                <input type="text" id="editRoomManager" class="form-control rounded-3" placeholder="เจ้าหน้าที่อาคารติวเตอร์ เซ็นเตอร์" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">ลิงก์รูปภาพห้อง (URL)</label>
+                <input type="url" id="editRoomImageUrl" class="form-control rounded-3" placeholder="https://..." />
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold">อุปกรณ์ประจำห้อง (คั่นด้วยเครื่องหมายจุลภาค ,)</label>
+                <textarea id="editRoomEquipment" class="form-control rounded-3" rows="2" placeholder="เช่น สมาร์ททีวี, กระดานไวท์บอร์ด, เครื่องปรับอากาศ, Wi-Fi"></textarea>
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold">รายละเอียดห้อง</label>
+                <textarea id="editRoomDescription" class="form-control rounded-3" rows="2" placeholder="รายละเอียดเพิ่มเติมของห้อง"></textarea>
+              </div>
             </div>
           </div>
-        </div>
-        <div class="modal-footer border-0 pt-0 px-4 pb-4">
-          <button type="button" class="btn btn-light border rounded-pill px-4" data-bs-dismiss="modal">ยกเลิก</button>
-          <button type="submit" id="btnSaveRoomSubmit" class="btn btn-gradient-primary rounded-pill px-4 fw-semibold">
-            <i class="bi bi-save me-1"></i>บันทึกข้อมูลห้อง
-          </button>
-        </div>
-      </form>
+          <div class="modal-footer border-0 pt-0 px-4 pb-4">
+            <button type="button" class="btn btn-light border rounded-pill px-4" data-bs-dismiss="modal">ยกเลิก</button>
+            <button type="submit" id="btnSaveRoomSubmit" class="btn btn-gradient-primary rounded-pill px-4 fw-semibold">
+              <i class="bi bi-save me-1"></i>บันทึกข้อมูลห้อง
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
-</div>
 
   <!-- Modal 5: [Admin] เปลี่ยนรหัสผ่าน -->
   <div class="modal fade" id="adminChangePasswordModal" tabindex="-1" aria-hidden="true">
