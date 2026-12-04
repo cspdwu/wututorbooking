@@ -1,6 +1,7 @@
 /**
  * js/booking.js
- * ระบบตรวจสอบห้องว่าง Real-time, ตัวเลือกช่วงเวลาแบบป้องกันการจองทับซ้อน และฟอร์มจองห้อง
+ * ระบบตรวจสอบห้องว่าง Real-time ตามเวลาเปิด-ปิดของแต่ละห้อง,
+ * ตัวเลือกช่วงเวลาแบบป้องกันการจองทับซ้อน และฟอร์มจองห้อง
  */
 
 const BookingModule = {
@@ -41,7 +42,6 @@ const BookingModule = {
     const form = document.getElementById('bookingForm');
     const resetBtn = document.getElementById('btnResetBookingForm');
 
-    // บังคับพิมพ์ได้เฉพาะตัวเลขในช่องรหัสนักศึกษาและเบอร์โทร
     [studentIdInput, phoneInput].forEach((input) => {
       if (!input) return;
       input.addEventListener('input', () => {
@@ -98,7 +98,6 @@ const BookingModule = {
       this.currentAvailability = data;
       this.renderAvailabilityCards(data);
 
-      // หากมีการเลือกห้องไว้แล้ว ให้อัปเดตช่วงเวลาของห้องนั้นตามวันที่ใหม่ทันที
       if (this.selectedRoomId) {
         this.selectRoom(this.selectedRoomId);
       } else {
@@ -153,11 +152,11 @@ const BookingModule = {
                 <i class="bi bi-people-fill text-primary me-1"></i>${room.capacity} คน
               </span>
             </div>
-            <div class="small fw-semibold ${statusClass} mb-2">
+            <div class="small fw-semibold ${statusClass} mb-1">
               ${badgeIcon} ${Utils.escapeHtml(room.roomName)} — ${Utils.escapeHtml(room.summaryText)}
-              <div class="small text-muted mb-1">
-  <i class="bi bi-clock me-1"></i>เปิดให้จอง: ${Utils.escapeHtml(room.displayOpenCloseTime || '09:00 – 00:00 น.')}
-</div>
+            </div>
+            <div class="small text-muted mb-1">
+              <i class="bi bi-clock me-1"></i>เปิดให้จอง: ${Utils.escapeHtml(room.displayOpenCloseTime || '09:00 – 00:00 น.')}
             </div>
             <div class="small text-muted">
               ${isDisabled ? 'ไม่สามารถเลือกจองในวันนี้ได้' : 'คลิกเพื่อเลือกห้องและดูช่วงเวลาว่าง'}
@@ -187,7 +186,6 @@ const BookingModule = {
       roomSelect.value = this.selectedRoomId;
     }
 
-    // อัปเดตไฮไลต์การ์ดห้อง
     document.querySelectorAll('.availability-card').forEach((card) => {
       const cardRoomId = card.getAttribute('data-avail-room');
       const isDisabled = card.getAttribute('data-disabled') === 'true';
@@ -206,7 +204,6 @@ const BookingModule = {
       return;
     }
 
-    // แสดงอุปกรณ์ประจำห้องและความจุอัตโนมัติ
     if (equipBox && equipText && capText) {
       equipText.textContent = roomInfo.equipment || 'ไม่มีข้อมูลอุปกรณ์';
       capText.textContent = roomInfo.capacity;
@@ -234,7 +231,8 @@ const BookingModule = {
     if (!wrapper || !grid) return;
 
     if (titleEl) {
-      titleEl.textContent = `${roomInfo.roomName} (${Utils.formatThaiDate(this.currentAvailability.date)})`;
+      const hoursLabel = roomInfo.displayOpenCloseTime ? ` • ${roomInfo.displayOpenCloseTime}` : '';
+      titleEl.textContent = `${roomInfo.roomName} (${Utils.formatThaiDate(this.currentAvailability.date)}${hoursLabel})`;
     }
 
     let html = '';
@@ -327,10 +325,6 @@ const BookingModule = {
     endSelect.disabled = true;
   },
 
-  /**
-   * สร้างตัวเลือกเวลาสิ้นสุดเฉพาะช่วงเวลาที่ว่างต่อเนื่องจากเวลาเริ่มต้นเท่านั้น
-   * เพื่อป้องกันไม่ให้ผู้ใช้เลือกช่วงเวลาคร่อมรายการที่คนอื่นจองไว้แล้ว
-   */
   populateEndTimeOptions() {
     const startSelect = document.getElementById('bookingStartTime');
     const endSelect = document.getElementById('bookingEndTime');
@@ -353,11 +347,10 @@ const BookingModule = {
 
     for (let i = startIdx; i < slots.length; i++) {
       if (!slots[i].isAvailable) {
-        // หยุดทันทีเมื่อเจอช่วงเวลาที่ถูกจองแล้ว เพื่อไม่ให้จองคร่อม
         break;
       }
-      const endVal = slots[i].endTime; // ภายในใช้ 24:00 สำหรับเที่ยงคืน
-      const displayLabel = slots[i].displayEndTime; // แสดงให้ผู้ใช้เห็น 00:00
+      const endVal = slots[i].endTime;
+      const displayLabel = slots[i].displayEndTime;
       const durationHours = i - startIdx + 1;
       if (!firstValidEnd) firstValidEnd = endVal;
       html += `<option value="${Utils.escapeHtml(endVal)}">${Utils.escapeHtml(displayLabel)} น. (${durationHours} ชม.)</option>`;
@@ -409,7 +402,6 @@ const BookingModule = {
 
     const roomInfo = this.getSelectedRoomAvailability();
 
-    // 1. วันที่และห้อง
     const isDateValid = Boolean(bookingDate && bookingDate >= Utils.getTodayDateStr());
     setFieldState('bookingDate', isDateValid);
     if (!isDateValid) errors.push('กรุณาเลือกวันที่ใช้งาน (ห้ามจองย้อนหลัง)');
@@ -424,37 +416,30 @@ const BookingModule = {
     setFieldState('bookingEndTime', isEndValid);
     if (!isEndValid) errors.push('กรุณาเลือกเวลาสิ้นสุดให้ถูกต้อง');
 
-    // 2. อีเมล
     const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     setFieldState('bookingEmail', isEmailValid);
     if (!isEmailValid) errors.push('รูปแบบอีเมลไม่ถูกต้อง');
 
-    // 3. รหัสนักศึกษา 8 หลัก
     const isStudentIdValid = /^\d{8}$/.test(studentId);
     setFieldState('bookingStudentId', isStudentIdValid);
     if (!isStudentIdValid) errors.push('รหัสนักศึกษาต้องเป็นตัวเลขเท่านั้น และครบ 8 หลัก');
 
-    // 4. ชื่อ-สกุล
     setFieldState('bookingFullName', fullName.length > 0);
     if (!fullName) errors.push('กรุณากรอกชื่อ-สกุลผู้จอง');
 
-    // 5. เบอร์โทร 10 หลัก ขึ้นต้นด้วย 0
     const isPhoneValid = /^0\d{9}$/.test(phone);
     setFieldState('bookingPhone', isPhoneValid);
     if (!isPhoneValid) errors.push('เบอร์โทรศัพท์ต้องเป็นตัวเลข 10 หลัก และขึ้นต้นด้วยเลข 0');
 
-    // 6. สำนักวิชา
     setFieldState('bookingSchool', Boolean(school));
     if (!school) errors.push('กรุณาเลือกสำนักวิชา');
 
-    // 7. หัวข้อและชื่อกิจกรรม
     setFieldState('bookingTopicType', Boolean(topicType));
     if (!topicType) errors.push('กรุณาเลือกหัวข้อการจอง');
 
     setFieldState('bookingActivityName', activityName.length > 0);
     if (!activityName) errors.push('กรุณากรอกชื่อกิจกรรม/การประชุม');
 
-    // 8. จำนวนผู้เข้าร่วมไม่เกินความจุห้อง
     const maxCapacity = roomInfo ? roomInfo.capacity : 999;
     const isAttendeesValid = !isNaN(attendees) && attendees > 0 && attendees <= maxCapacity;
     const feedbackEl = document.getElementById('attendeesFeedback');
@@ -470,11 +455,9 @@ const BookingModule = {
         : 'กรุณาระบุจำนวนผู้เข้าร่วมเป็นตัวเลขมากกว่า 0');
     }
 
-    // 9. อาจารย์ที่ปรึกษา
     setFieldState('bookingAdvisor', advisor.length > 0);
     if (!advisor) errors.push('กรุณากรอกชื่ออาจารย์ที่ปรึกษา/ที่ปรึกษากิจกรรม');
 
-    // 10. ยอมรับข้อตกลง
     setFieldState('bookingAcceptedTerms', acceptedTerms);
     if (!acceptedTerms) errors.push('กรุณายอมรับข้อตกลงการใช้งานสถานที่และอุปกรณ์');
 
@@ -544,8 +527,6 @@ const BookingModule = {
     try {
       Utils.showLoading('กำลังบันทึกการจองและส่งอีเมลยืนยัน...');
       const result = await API.createBooking(p);
-
-      // ปิดตัวหมุน Loading ทันทีก่อนแสดง SweetAlert2 เพื่อไม่ให้บังปุ่ม "เรียบร้อย"
       Utils.hideLoading();
 
       await Swal.fire({
@@ -579,7 +560,6 @@ const BookingModule = {
         text: err.message,
         confirmButtonText: 'ตกลง'
       });
-      // โหลดสถานะห้องว่างใหม่หลังจากผู้ใช้กดปิดแจ้งเตือนแล้ว
       await this.loadAvailability(p.bookingDate);
     } finally {
       if (submitBtn) submitBtn.disabled = false;
