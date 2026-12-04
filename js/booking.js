@@ -155,6 +155,9 @@ const BookingModule = {
             </div>
             <div class="small fw-semibold ${statusClass} mb-2">
               ${badgeIcon} ${Utils.escapeHtml(room.roomName)} — ${Utils.escapeHtml(room.summaryText)}
+              <div class="small text-muted mb-1">
+  <i class="bi bi-clock me-1"></i>เปิดให้จอง: ${Utils.escapeHtml(room.displayOpenCloseTime || '09:00 – 00:00 น.')}
+</div>
             </div>
             <div class="small text-muted">
               ${isDisabled ? 'ไม่สามารถเลือกจองในวันนี้ได้' : 'คลิกเพื่อเลือกห้องและดูช่วงเวลาว่าง'}
