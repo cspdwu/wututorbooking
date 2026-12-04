@@ -1,6 +1,7 @@
 /**
  * js/calendar.js
  * หน้าแรก: ตารางการใช้ห้องแบบปฏิทิน (FullCalendar.js)
+ * รองรับการปรับขอบเขตเวลาเปิด-ปิดอัตโนมัติตามข้อมูลห้องทั้งหมด
  */
 
 const CalendarModule = {
@@ -17,19 +18,12 @@ const CalendarModule = {
 
     this.renderRoomFilterButtons(rooms);
     this.initFullCalendar();
+    this.updateSlotBounds(rooms);
 
     const refreshBtn = document.getElementById('btnRefreshCalendar');
     if (refreshBtn) {
       refreshBtn.addEventListener('click', () => this.loadEvents(true));
     }
-    updateSlotBounds(rooms) {
-  if (!this.calendarInstance || !rooms || rooms.length === 0) return;
-  const minOpen = Math.min(...rooms.map((r) => (r.openHour !== undefined ? r.openHour : 9)));
-  const maxClose = Math.max(...rooms.map((r) => (r.closeHour !== undefined ? r.closeHour : 24)));
-  this.calendarInstance.setOption('slotMinTime', `${String(minOpen).padStart(2, '0')}:00:00`);
-  this.calendarInstance.setOption('slotMaxTime', `${String(maxClose).padStart(2, '0')}:00:00`);
-},
-    
   },
 
   renderRoomFilterButtons(rooms) {
@@ -105,16 +99,27 @@ const CalendarModule = {
     this.calendarInstance.render();
   },
 
+  updateSlotBounds(rooms) {
+    if (!this.calendarInstance || !rooms || rooms.length === 0) return;
+    const minOpen = Math.min(...rooms.map((r) => (r.openHour !== undefined ? Number(r.openHour) : 9)));
+    const maxClose = Math.max(...rooms.map((r) => (r.closeHour !== undefined ? Number(r.closeHour) : 24)));
+    this.calendarInstance.setOption('slotMinTime', `${String(minOpen).padStart(2, '0')}:00:00`);
+    this.calendarInstance.setOption('slotMaxTime', `${String(maxClose).padStart(2, '0')}:00:00`);
+  },
+
   async loadEvents(showToast = false) {
     try {
       Utils.showLoading('กำลังโหลดตารางการใช้ห้อง...');
       const data = await API.getPublicCalendar();
+      Utils.hideLoading();
+
       this.allEvents = (data && data.events) ? data.events : [];
       this.applyFilterToCalendar();
       if (showToast) {
         Utils.toast('success', 'อัปเดตตารางการใช้ห้องแล้ว');
       }
     } catch (err) {
+      Utils.hideLoading();
       Swal.fire({
         icon: 'error',
         title: 'โหลดปฏิทินไม่สำเร็จ',
