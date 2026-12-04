@@ -1,6 +1,6 @@
 /**
  * js/api.js
- * ศูนย์กลางการสื่อสารกับ Google Apps Script REST API (Complete Phase 1–4)
+ * ศูนย์กลางการสื่อสารกับ Google Apps Script REST API (Complete Phase 1–4 + Add Room)
  */
 
 const API = {
