@@ -1,13 +1,17 @@
 /**
  * js/admin.js
  * หน้าสถิติภาพรวม (StatsModule) และระบบผู้ดูแลระบบครบวงจร (AdminModule)
+ * รองรับฟอนต์ Noto Sans Thai, การเพิ่ม/แก้ไขห้อง และการกำหนดเวลาเปิด-ปิดของแต่ละห้อง
  */
-
-const CHART_PALETTE = ['#0d6efd', '#0d9488', '#6366f1', '#0284c7', '#f59e0b', '#ec4899', '#10b981', '#8b5cf6', '#f97316', '#14b8a6'];
 
 if (typeof Chart !== 'undefined') {
   Chart.defaults.font.family = "'Noto Sans Thai', sans-serif";
 }
+
+const CHART_PALETTE = [
+  '#0d6efd', '#0d9488', '#6366f1', '#0284c7', '#f59e0b',
+  '#ec4899', '#10b981', '#8b5cf6', '#f97316', '#14b8a6'
+];
 
 const StatsModule = {
   charts: {},
@@ -19,13 +23,56 @@ const StatsModule = {
 
   buildKpiCardsHtml(kpi) {
     const cards = [
-      { label: 'ห้องทั้งหมด', value: `${kpi.totalRooms} ห้อง`, sub: 'อาคารติวเตอร์ เซ็นเตอร์', icon: 'bi-building', cls: 'kpi-blue' },
-      { label: 'ห้องว่างวันนี้', value: `${kpi.availableRoomsToday} ห้อง`, sub: 'ยังมีช่วงเวลาว่างให้จอง', icon: 'bi-check-circle-fill', cls: 'kpi-emerald' },
-      { label: 'ห้องที่มีการจองวันนี้', value: `${kpi.bookedRoomsToday} ห้อง`, sub: 'รายการจอง/ใช้งานวันนี้', icon: 'bi-calendar-check-fill', cls: 'kpi-sky' },
-      { label: 'การจองทั้งหมด', value: `${kpi.totalBookings} ครั้ง`, sub: `เช็คเอาท์แล้ว ${kpi.checkedOutCount || 0} ครั้ง`, icon: 'bi-journal-bookmark-fill', cls: 'kpi-indigo' },
-      { label: 'ยกเลิกโดยผู้จอง', value: `${kpi.cancelledByUser} ครั้ง`, sub: 'ผู้จองกดยกเลิกเอง/Admin', icon: 'bi-x-octagon-fill', cls: 'kpi-rose' },
-      { label: 'ไม่มาเช็คอิน (Auto)', value: `${kpi.autoReleasedCount} ครั้ง`, sub: 'คืนห้องอัตโนมัติเกิน 10 นาที', icon: 'bi-hourglass-bottom', cls: 'kpi-amber' },
-      { label: 'ห้องที่ใช้งานบ่อยที่สุด', value: kpi.mostUsedRoom, sub: kpi.mostUsedRoomCount > 0 ? `ใช้งาน ${kpi.mostUsedRoomCount} ครั้ง` : 'ยังไม่มีสถิติ', icon: 'bi-trophy-fill', cls: 'kpi-teal', wide: true }
+      {
+        label: 'ห้องทั้งหมด',
+        value: `${kpi.totalRooms} ห้อง`,
+        sub: 'อาคารติวเตอร์ เซ็นเตอร์',
+        icon: 'bi-building',
+        cls: 'kpi-blue'
+      },
+      {
+        label: 'ห้องว่างวันนี้',
+        value: `${kpi.availableRoomsToday} ห้อง`,
+        sub: 'ยังมีช่วงเวลาว่างให้จอง',
+        icon: 'bi-check-circle-fill',
+        cls: 'kpi-emerald'
+      },
+      {
+        label: 'ห้องที่มีการจองวันนี้',
+        value: `${kpi.bookedRoomsToday} ห้อง`,
+        sub: 'รายการจอง/ใช้งานวันนี้',
+        icon: 'bi-calendar-check-fill',
+        cls: 'kpi-sky'
+      },
+      {
+        label: 'การจองทั้งหมด',
+        value: `${kpi.totalBookings} ครั้ง`,
+        sub: `เช็คเอาท์แล้ว ${kpi.checkedOutCount || 0} ครั้ง`,
+        icon: 'bi-journal-bookmark-fill',
+        cls: 'kpi-indigo'
+      },
+      {
+        label: 'ยกเลิกโดยผู้จอง',
+        value: `${kpi.cancelledByUser} ครั้ง`,
+        sub: 'ผู้จองกดยกเลิกเอง/Admin',
+        icon: 'bi-x-octagon-fill',
+        cls: 'kpi-rose'
+      },
+      {
+        label: 'ไม่มาเช็คอิน (Auto)',
+        value: `${kpi.autoReleasedCount} ครั้ง`,
+        sub: 'คืนห้องอัตโนมัติเกินกำหนด',
+        icon: 'bi-hourglass-bottom',
+        cls: 'kpi-amber'
+      },
+      {
+        label: 'ห้องที่ใช้งานบ่อยที่สุด',
+        value: kpi.mostUsedRoom,
+        sub: kpi.mostUsedRoomCount > 0 ? `ใช้งาน ${kpi.mostUsedRoomCount} ครั้ง` : 'ยังไม่มีสถิติ',
+        icon: 'bi-trophy-fill',
+        cls: 'kpi-teal',
+        wide: true
+      }
     ];
 
     return cards.map((c) => `
@@ -45,6 +92,7 @@ const StatsModule = {
 
   renderChartSet(prefix, chartsData, store) {
     if (typeof Chart === 'undefined' || !chartsData) return;
+
     const makeChart = (canvasId, config) => {
       const ctx = document.getElementById(canvasId);
       if (!ctx) return;
@@ -57,9 +105,20 @@ const StatsModule = {
       type: 'bar',
       data: {
         labels: byRoom.map((x) => x.label),
-        datasets: [{ label: 'จำนวนครั้งที่ใช้งาน', data: byRoom.map((x) => x.count), backgroundColor: byRoom.map((x, idx) => x.color || CHART_PALETTE[idx % CHART_PALETTE.length]), borderRadius: 8, maxBarThickness: 56 }]
+        datasets: [{
+          label: 'จำนวนครั้งที่ใช้งาน',
+          data: byRoom.map((x) => x.count),
+          backgroundColor: byRoom.map((x, idx) => x.color || CHART_PALETTE[idx % CHART_PALETTE.length]),
+          borderRadius: 8,
+          maxBarThickness: 56
+        }]
       },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
     });
 
     const byTopic = chartsData.byTopic || [];
@@ -67,9 +126,18 @@ const StatsModule = {
       type: 'doughnut',
       data: {
         labels: byTopic.map((x) => x.label),
-        datasets: [{ data: byTopic.map((x) => x.count), backgroundColor: CHART_PALETTE.slice(0, byTopic.length), borderWidth: 2, borderColor: '#ffffff' }]
+        datasets: [{
+          data: byTopic.map((x) => x.count),
+          backgroundColor: CHART_PALETTE.slice(0, byTopic.length),
+          borderWidth: 2,
+          borderColor: '#ffffff'
+        }]
       },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom' } }
+      }
     });
 
     const bySchool = chartsData.bySchool || [];
@@ -77,9 +145,20 @@ const StatsModule = {
       type: 'bar',
       data: {
         labels: bySchool.map((x) => x.label),
-        datasets: [{ label: 'จำนวนครั้ง', data: bySchool.map((x) => x.count), backgroundColor: '#0284c7', borderRadius: 6 }]
+        datasets: [{
+          label: 'จำนวนครั้ง',
+          data: bySchool.map((x) => x.count),
+          backgroundColor: '#0284c7',
+          borderRadius: 6
+        }]
       },
-      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
     });
 
     const byMonth = chartsData.byMonth || [];
@@ -87,9 +166,22 @@ const StatsModule = {
       type: 'line',
       data: {
         labels: byMonth.map((x) => x.label),
-        datasets: [{ label: 'จำนวนการจองรายเดือน', data: byMonth.map((x) => x.count), borderColor: '#0d9488', backgroundColor: 'rgba(13, 148, 136, 0.14)', fill: true, tension: 0.35, pointRadius: 4 }]
+        datasets: [{
+          label: 'จำนวนการจองรายเดือน',
+          data: byMonth.map((x) => x.count),
+          borderColor: '#0d9488',
+          backgroundColor: 'rgba(13, 148, 136, 0.14)',
+          fill: true,
+          tension: 0.35,
+          pointRadius: 4
+        }]
       },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
     });
   },
 
@@ -126,13 +218,36 @@ const AdminModule = {
 
   init() {
     this.token = sessionStorage.getItem(this.SESSION_KEY) || '';
+
     const editRoomEl = document.getElementById('adminEditRoomModal');
     if (editRoomEl) this.editRoomModal = new bootstrap.Modal(editRoomEl);
 
     const pwdEl = document.getElementById('adminChangePasswordModal');
     if (pwdEl) this.changePwdModal = new bootstrap.Modal(pwdEl);
 
+    this.populateRoomHourDropdowns();
     this.bindEvents();
+  },
+
+  populateRoomHourDropdowns() {
+    const openSel = document.getElementById('editRoomOpenHour');
+    const closeSel = document.getElementById('editRoomCloseHour');
+    if (!openSel || !closeSel) return;
+
+    let openHtml = '';
+    for (let h = 0; h <= 23; h++) {
+      const val = `${String(h).padStart(2, '0')}:00`;
+      openHtml += `<option value="${val}">${val} น.</option>`;
+    }
+    openSel.innerHTML = openHtml;
+
+    let closeHtml = '';
+    for (let h = 1; h <= 24; h++) {
+      const val = `${String(h).padStart(2, '0')}:00`;
+      const label = h === 24 ? '00:00 น. (เที่ยงคืน)' : `${val} น.`;
+      closeHtml += `<option value="${val}">${label}</option>`;
+    }
+    closeSel.innerHTML = closeHtml;
   },
 
   bindEvents() {
@@ -142,6 +257,7 @@ const AdminModule = {
     });
 
     document.getElementById('btnAdminLogout')?.addEventListener('click', () => this.handleLogout());
+
     document.getElementById('btnAdminOpenChangePassword')?.addEventListener('click', () => {
       document.getElementById('adminChangePasswordForm')?.reset();
       this.changePwdModal?.show();
@@ -162,10 +278,13 @@ const AdminModule = {
       e.preventDefault();
       this.loadAllBookings();
     });
+
     document.getElementById('btnAdminResetBookingFilter')?.addEventListener('click', () => {
       document.getElementById('adminBookingFilterForm')?.reset();
       this.loadAllBookings();
     });
+
+    document.getElementById('btnAdminOpenAddRoom')?.addEventListener('click', () => this.openAddRoomModal());
 
     document.getElementById('adminEditRoomForm')?.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -226,10 +345,14 @@ const AdminModule = {
   },
 
   handleAuthError(err) {
-    if (String(err.message || '').includes('UNAUTHORIZED')) {
+    if (String(err && err.message || '').includes('UNAUTHORIZED')) {
       this.clearSession();
       this.showLoginView();
-      Swal.fire({ icon: 'warning', title: 'เซสชันหมดอายุ', text: 'กรุณาเข้าสู่ระบบผู้ดูแลระบบใหม่อีกครั้ง' });
+      Swal.fire({
+        icon: 'warning',
+        title: 'เซสชันหมดอายุ',
+        text: 'กรุณาเข้าสู่ระบบผู้ดูแลระบบใหม่อีกครั้ง'
+      });
       return true;
     }
     return false;
@@ -238,6 +361,7 @@ const AdminModule = {
   async handleLogin() {
     const username = document.getElementById('adminUsername').value.trim();
     const password = document.getElementById('adminPassword').value;
+
     if (!username || !password) {
       Swal.fire({ icon: 'warning', title: 'กรุณากรอกชื่อผู้ใช้และรหัสผ่าน' });
       return;
@@ -265,7 +389,9 @@ const AdminModule = {
   async handleLogout() {
     try {
       if (this.token) await API.adminLogout(this.token);
-    } catch (e) { /* ignore */ }
+    } catch (e) {
+      // ละเว้นข้อผิดพลาดตอนเคลียร์ฝั่งเซิร์ฟเวอร์
+    }
     this.clearSession();
     this.showLoginView();
     Utils.toast('info', 'ออกจากระบบผู้ดูแลระบบแล้ว');
@@ -308,11 +434,19 @@ const AdminModule = {
       pane.classList.toggle('d-none', pane.id !== `admin-pane-${tabName}`);
     });
 
-    if (tabName === 'dashboard') await this.loadAdminDashboard(false);
-    else if (tabName === 'bookings') { await this.ensureAdminRoomsLoaded(); await this.loadAllBookings(); }
-    else if (tabName === 'rooms') await this.loadAdminRooms();
-    else if (tabName === 'blackouts') { await this.ensureAdminRoomsLoaded(); await this.loadBlackouts(); }
-    else if (tabName === 'audit') await this.loadAuditLogs();
+    if (tabName === 'dashboard') {
+      await this.loadAdminDashboard(false);
+    } else if (tabName === 'bookings') {
+      const ok = await this.ensureAdminRoomsLoaded();
+      if (ok) await this.loadAllBookings();
+    } else if (tabName === 'rooms') {
+      await this.loadAdminRooms();
+    } else if (tabName === 'blackouts') {
+      const ok = await this.ensureAdminRoomsLoaded();
+      if (ok) await this.loadBlackouts();
+    } else if (tabName === 'audit') {
+      await this.loadAuditLogs();
+    }
   },
 
   async loadAdminDashboard(showToast = false) {
@@ -332,10 +466,18 @@ const AdminModule = {
   },
 
   async ensureAdminRoomsLoaded() {
-    if (this.adminRooms.length > 0) return;
-    const data = await API.adminGetRooms(this.token);
-    this.adminRooms = (data && data.rooms) ? data.rooms : [];
-    this.populateAdminRoomSelects();
+    if (this.adminRooms.length > 0) return true;
+    try {
+      const data = await API.adminGetRooms(this.token);
+      this.adminRooms = (data && data.rooms) ? data.rooms : [];
+      this.populateAdminRoomSelects();
+      return true;
+    } catch (err) {
+      if (!this.handleAuthError(err)) {
+        Swal.fire({ icon: 'error', title: 'โหลดข้อมูลห้องไม่สำเร็จ', text: err.message });
+      }
+      return false;
+    }
   },
 
   populateAdminRoomSelects() {
@@ -379,6 +521,7 @@ const AdminModule = {
   renderAdminBookingsTable() {
     const tbody = document.getElementById('adminBookingsTbody');
     if (!tbody) return;
+
     if (this.adminBookings.length === 0) {
       tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">ไม่พบรายการจองตามเงื่อนไขที่เลือก</td></tr>';
       return;
@@ -386,8 +529,12 @@ const AdminModule = {
 
     tbody.innerHTML = this.adminBookings.map((bk) => {
       const photos = [];
-      if (bk.checkInPhotoUrl) photos.push(`<a href="${Utils.escapeHtml(bk.checkInPhotoUrl)}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-success rounded-pill">ภาพเข้า</a>`);
-      if (bk.checkOutPhotoUrl) photos.push(`<a href="${Utils.escapeHtml(bk.checkOutPhotoUrl)}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-primary rounded-pill">ภาพออก</a>`);
+      if (bk.checkInPhotoUrl) {
+        photos.push(`<a href="${Utils.escapeHtml(bk.checkInPhotoUrl)}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-success rounded-pill">ภาพเข้า</a>`);
+      }
+      if (bk.checkOutPhotoUrl) {
+        photos.push(`<a href="${Utils.escapeHtml(bk.checkOutPhotoUrl)}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-primary rounded-pill">ภาพออก</a>`);
+      }
 
       return `
         <tr>
@@ -425,6 +572,14 @@ const AdminModule = {
     const bk = this.adminBookings.find((b) => b.bookingId === bookingId);
     if (!bk) return;
 
+    const statusOptions = [
+      'จอง',
+      'เช็คอินแล้ว',
+      'เช็คเอาท์แล้ว',
+      'ยกเลิก',
+      'ไม่มาเช็คอิน (ยกเลิกอัตโนมัติ)'
+    ];
+
     const { value: formValues } = await Swal.fire({
       title: `เปลี่ยนสถานะ (${bk.bookingId})`,
       html: `
@@ -435,7 +590,7 @@ const AdminModule = {
         <div class="text-start mb-2">
           <label class="form-label small fw-semibold">เลือกสถานะใหม่</label>
           <select id="swalNewStatus" class="form-select">
-            ${['จอง', 'เช็คอินแล้ว', 'เช็คเอาท์แล้ว', 'ยกเลิก', 'ไม่มาเช็คอิน (ยกเลิกอัตโนมัติ)'].map((st) => `<option value="${st}" ${bk.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+            ${statusOptions.map((st) => `<option value="${st}" ${bk.status === st ? 'selected' : ''}>${st}</option>`).join('')}
           </select>
         </div>
         <div class="text-start">
@@ -455,7 +610,11 @@ const AdminModule = {
 
     try {
       Utils.showLoading('กำลังอัปเดตสถานะการจอง...');
-      await API.adminUpdateBookingStatus(this.token, { bookingId, newStatus: formValues.newStatus, note: formValues.note });
+      await API.adminUpdateBookingStatus(this.token, {
+        bookingId,
+        newStatus: formValues.newStatus,
+        note: formValues.note
+      });
       Utils.hideLoading();
       Utils.toast('success', 'อัปเดตสถานะเรียบร้อยแล้ว');
       await this.loadAllBookings();
@@ -488,6 +647,11 @@ const AdminModule = {
     const tbody = document.getElementById('adminRoomsTbody');
     if (!tbody) return;
 
+    if (this.adminRooms.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">ยังไม่มีข้อมูลห้องในระบบ</td></tr>';
+      return;
+    }
+
     tbody.innerHTML = this.adminRooms.map((r) => `
       <tr>
         <td class="small fw-semibold">${Utils.escapeHtml(r.roomId)}</td>
@@ -498,7 +662,7 @@ const AdminModule = {
           </div>
         </td>
         <td class="small">${r.capacity} คน</td>
-        <td class="small">${Utils.escapeHtml(r.openCloseTime)}</td>
+        <td class="small">${Utils.escapeHtml(r.displayOpenCloseTime || r.openCloseTime)}</td>
         <td class="small">${r.autoReleaseMinutes} นาที</td>
         <td>
           <span class="badge rounded-pill ${r.status === 'เปิดใช้งาน' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'}">${Utils.escapeHtml(r.status)}</span>
@@ -515,33 +679,75 @@ const AdminModule = {
     });
   },
 
+  openAddRoomModal() {
+    document.getElementById('adminEditRoomForm')?.reset();
+    document.getElementById('editRoomId').value = '';
+    document.getElementById('editRoomCapacity').value = 12;
+    document.getElementById('editRoomAutoRelease').value = 10;
+    document.getElementById('editRoomStatus').value = 'เปิดใช้งาน';
+    document.getElementById('editRoomOpenHour').value = '09:00';
+    document.getElementById('editRoomCloseHour').value = '24:00';
+    document.getElementById('editRoomColor').value = '#0EA5E9';
+    document.getElementById('editRoomManager').value = 'เจ้าหน้าที่อาคารติวเตอร์ เซ็นเตอร์';
+
+    const titleEl = document.getElementById('adminRoomModalTitle');
+    if (titleEl) titleEl.innerHTML = '<i class="bi bi-plus-circle me-2"></i>เพิ่มห้องใหม่';
+
+    this.editRoomModal?.show();
+  },
+
   openEditRoomModal(roomId) {
     const r = this.adminRooms.find((x) => x.roomId === roomId);
     if (!r) return;
+
+    const openHourNum = r.openHour !== undefined ? Number(r.openHour) : 9;
+    const closeHourNum = r.closeHour !== undefined ? Number(r.closeHour) : 24;
+    const openVal = `${String(openHourNum).padStart(2, '0')}:00`;
+    const closeVal = `${String(closeHourNum).padStart(2, '0')}:00`;
 
     document.getElementById('editRoomId').value = r.roomId;
     document.getElementById('editRoomName').value = r.roomName;
     document.getElementById('editRoomCapacity').value = r.capacity;
     document.getElementById('editRoomAutoRelease').value = r.autoReleaseMinutes || 10;
     document.getElementById('editRoomStatus').value = r.status;
-    document.getElementById('editRoomOpenClose').value = r.openCloseTime || '09:00-24:00';
+    document.getElementById('editRoomOpenHour').value = openVal;
+    document.getElementById('editRoomCloseHour').value = closeVal;
     document.getElementById('editRoomColor').value = r.color || '#0D6EFD';
     document.getElementById('editRoomManager').value = r.manager || '';
     document.getElementById('editRoomImageUrl').value = r.imageUrl || '';
     document.getElementById('editRoomEquipment').value = r.equipment || '';
     document.getElementById('editRoomDescription').value = r.description || '';
 
+    const titleEl = document.getElementById('adminRoomModalTitle');
+    if (titleEl) titleEl.innerHTML = `<i class="bi bi-door-open me-2"></i>แก้ไขข้อมูลห้อง (${Utils.escapeHtml(r.roomId)})`;
+
     this.editRoomModal?.show();
   },
 
   async handleSaveRoom() {
+    const roomId = document.getElementById('editRoomId').value.trim();
+    const isNewRoom = !roomId;
+    const openHourStr = document.getElementById('editRoomOpenHour').value;
+    const closeHourStr = document.getElementById('editRoomCloseHour').value;
+
+    const openNum = parseInt(openHourStr.split(':')[0], 10);
+    const closeNum = parseInt(closeHourStr.split(':')[0], 10);
+    if (openNum >= closeNum) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'ช่วงเวลาไม่ถูกต้อง',
+        text: 'เวลาเปิดให้จองต้องน้อยกว่าเวลาปิดให้จอง'
+      });
+      return;
+    }
+
     const payload = {
-      roomId: document.getElementById('editRoomId').value.trim(),
+      roomId: roomId,
       roomName: document.getElementById('editRoomName').value.trim(),
       capacity: parseInt(document.getElementById('editRoomCapacity').value, 10),
       autoReleaseMinutes: parseInt(document.getElementById('editRoomAutoRelease').value, 10),
       status: document.getElementById('editRoomStatus').value,
-      openCloseTime: document.getElementById('editRoomOpenClose').value.trim(),
+      openCloseTime: `${openHourStr}-${closeHourStr}`,
       color: document.getElementById('editRoomColor').value,
       manager: document.getElementById('editRoomManager').value.trim(),
       imageUrl: document.getElementById('editRoomImageUrl').value.trim(),
@@ -550,11 +756,16 @@ const AdminModule = {
     };
 
     try {
-      Utils.showLoading('กำลังบันทึกข้อมูลห้อง...');
-      await API.adminUpdateRoom(this.token, payload);
+      Utils.showLoading(isNewRoom ? 'กำลังเพิ่มห้องใหม่...' : 'กำลังบันทึกข้อมูลห้อง...');
+      if (isNewRoom) {
+        await API.adminAddRoom(this.token, payload);
+      } else {
+        await API.adminUpdateRoom(this.token, payload);
+      }
       Utils.hideLoading();
+
       this.editRoomModal?.hide();
-      Utils.toast('success', 'บันทึกข้อมูลห้องเรียบร้อยแล้ว');
+      Utils.toast('success', isNewRoom ? 'เพิ่มห้องใหม่เรียบร้อยแล้ว' : 'บันทึกข้อมูลห้องเรียบร้อยแล้ว');
       await this.loadAdminRooms();
       await App.refreshPublicRooms();
     } catch (err) {
@@ -570,6 +781,7 @@ const AdminModule = {
       Utils.showLoading('กำลังโหลดวันปิดทำการ...');
       const data = await API.adminGetBlackoutDates(this.token);
       Utils.hideLoading();
+
       const list = (data && data.blackouts) ? data.blackouts : [];
       const tbody = document.getElementById('adminBlackoutsTbody');
       if (!tbody) return;
@@ -580,7 +792,9 @@ const AdminModule = {
       }
 
       const roomNameMap = { ALL: 'ทุกห้อง (ปิดทั้งอาคาร)' };
-      this.adminRooms.forEach((r) => { roomNameMap[r.roomId.toUpperCase()] = r.roomName; });
+      this.adminRooms.forEach((r) => {
+        roomNameMap[r.roomId.toUpperCase()] = r.roomName;
+      });
 
       tbody.innerHTML = list.map((b) => `
         <tr>
@@ -610,6 +824,7 @@ const AdminModule = {
     const roomId = document.getElementById('adminBlackoutRoomId').value;
     const blackoutDate = document.getElementById('adminBlackoutDate').value;
     const reason = document.getElementById('adminBlackoutReason').value.trim();
+
     if (!blackoutDate || !reason) {
       Swal.fire({ icon: 'warning', title: 'กรุณากรอกวันที่และเหตุผลให้ครบถ้วน' });
       return;
