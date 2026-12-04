@@ -65,6 +65,7 @@ const API = {
   adminGetAllBookings(token, filters = {}) { return this.post('adminGetAllBookings', { token, filters }); },
   adminUpdateBookingStatus(token, payload) { return this.post('adminUpdateBookingStatus', { token, ...payload }); },
   adminGetRooms(token) { return this.post('adminGetRooms', { token }); },
+  adminAddRoom(token, payload) { return this.post('adminAddRoom', { token, ...payload }); },
   adminUpdateRoom(token, payload) { return this.post('adminUpdateRoom', { token, ...payload }); },
   adminGetBlackoutDates(token) { return this.post('adminGetBlackoutDates', { token }); },
   adminAddBlackoutDate(token, payload) { return this.post('adminAddBlackoutDate', { token, ...payload }); },
