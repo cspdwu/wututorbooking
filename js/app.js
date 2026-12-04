@@ -1,6 +1,7 @@
 /**
  * js/app.js
- * ตัวควบคุมหลัก (App Controller), การสลับเมนู และหน้าข้อมูลห้องและอุปกรณ์ (Complete Phase 1–4)
+ * ตัวควบคุมหลัก (App Controller), การสลับเมนู, การอัปเดตข้อมูลห้องแบบ Real-time
+ * และหน้าข้อมูลห้องและอุปกรณ์ (Complete Phase 1–4 + Dynamic Rooms & Hours)
  */
 
 const App = {
@@ -16,6 +17,10 @@ const App = {
       this.rooms = (roomPayload && roomPayload.rooms) ? roomPayload.rooms : [];
 
       CalendarModule.init(this.rooms);
+      if (typeof CalendarModule.updateSlotBounds === 'function') {
+        CalendarModule.updateSlotBounds(this.rooms);
+      }
+
       BookingModule.init(this.rooms);
       if (typeof MyBookingModule !== 'undefined') MyBookingModule.init();
       if (typeof StatsModule !== 'undefined') StatsModule.init();
@@ -25,21 +30,37 @@ const App = {
       await CalendarModule.loadEvents(false);
     } catch (err) {
       Utils.hideLoading();
-      Swal.fire({ icon: 'error', title: 'ไม่สามารถเชื่อมต่อระบบได้', text: err.message });
+      Swal.fire({
+        icon: 'error',
+        title: 'ไม่สามารถเชื่อมต่อระบบได้',
+        text: err.message
+      });
     } finally {
       Utils.hideLoading();
     }
   },
 
+  /**
+   * โหลดข้อมูลห้องฝั่งสาธารณะใหม่ทั้งหมด (เรียกอัตโนมัติหลัง Admin เพิ่มหรือแก้ไขข้อมูลห้อง)
+   */
   async refreshPublicRooms() {
     try {
       const roomPayload = await API.getRooms(false);
       this.rooms = (roomPayload && roomPayload.rooms) ? roomPayload.rooms : [];
+
       CalendarModule.renderRoomFilterButtons(this.rooms);
+      if (typeof CalendarModule.updateSlotBounds === 'function') {
+        CalendarModule.updateSlotBounds(this.rooms);
+      }
+
       BookingModule.rooms = this.rooms;
       BookingModule.populateRoomDropdown();
       this.renderRoomsCatalog(this.rooms);
-    } catch (e) { /* ignore */ }
+
+      await CalendarModule.loadEvents(false);
+    } catch (e) {
+      console.error('[refreshPublicRooms Error]', e);
+    }
   },
 
   bindNavigation() {
@@ -89,19 +110,29 @@ const App = {
     if (!grid) return;
 
     if (!rooms || rooms.length === 0) {
-      grid.innerHTML = '<div class="col-12 text-center text-muted py-5">ไม่พบข้อมูลห้อง</div>';
+      grid.innerHTML = '<div class="col-12 text-center text-muted py-5">ไม่พบข้อมูลห้องที่เปิดให้บริการ</div>';
       return;
     }
 
     grid.innerHTML = rooms.map((room) => {
-      const equipmentItems = String(room.equipment || '').split(',').map((s) => s.trim()).filter(Boolean);
+      const equipmentItems = String(room.equipment || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
       const equipHtml = equipmentItems.length > 0
         ? equipmentItems.map((eq) => `<span class="equipment-pill"><i class="bi bi-check2 text-primary me-1"></i>${Utils.escapeHtml(eq)}</span>`).join('')
         : '<span class="text-muted small">ไม่มีข้อมูลอุปกรณ์</span>';
 
       const coverHtml = room.imageUrl
         ? `<img src="${Utils.escapeHtml(room.imageUrl)}" alt="${Utils.escapeHtml(room.roomName)}" loading="lazy" />`
-        : `<div class="room-cover-placeholder"><i class="bi bi-building"></i><div class="small mt-1 fw-semibold">${Utils.escapeHtml(room.roomName)}</div></div>`;
+        : `<div class="room-cover-placeholder">
+             <i class="bi bi-building"></i>
+             <div class="small mt-1 fw-semibold">${Utils.escapeHtml(room.roomName)}</div>
+           </div>`;
+
+      const displayHours = room.displayOpenCloseTime ||
+        (room.openCloseTime === '09:00-24:00' ? '09:00 – 00:00 น.' : room.openCloseTime);
 
       return `
         <div class="col-md-6 col-xl-4">
@@ -118,15 +149,18 @@ const App = {
                 <span class="badge bg-success-subtle text-success rounded-pill">${Utils.escapeHtml(room.status)}</span>
               </div>
               <p class="small text-muted mb-3">${Utils.escapeHtml(room.description || '-')}</p>
+
               <div class="mb-3">
                 <div class="small fw-bold text-dark mb-2"><i class="bi bi-tools text-primary me-1"></i>อุปกรณ์ประจำห้อง</div>
                 <div>${equipHtml}</div>
               </div>
+
               <div class="small text-muted border-top pt-3 mt-auto">
-                <div><i class="bi bi-clock me-1 text-primary"></i>เปิดให้บริการ: ${Utils.escapeHtml(room.openCloseTime === '09:00-24:00' ? '09:00 – 00:00 น.' : room.openCloseTime)}</div>
+                <div><i class="bi bi-clock me-1 text-primary"></i>เปิดให้บริการ: ${Utils.escapeHtml(displayHours)}</div>
                 <div class="mt-1"><i class="bi bi-person-badge me-1 text-primary"></i>ผู้รับผิดชอบ: ${Utils.escapeHtml(room.manager || '-')}</div>
                 <div class="mt-1"><i class="bi bi-hourglass-split me-1 text-primary"></i>คืนห้องอัตโนมัติหากไม่เช็คอินภายใน ${room.autoReleaseMinutes || 10} นาที</div>
               </div>
+
               <button type="button" class="btn btn-gradient-primary rounded-pill w-100 mt-3 fw-semibold btn-book-this-room" data-room-id="${Utils.escapeHtml(room.roomId)}">
                 <i class="bi bi-calendar-plus me-1"></i>จอง${Utils.escapeHtml(room.roomName)}
               </button>
