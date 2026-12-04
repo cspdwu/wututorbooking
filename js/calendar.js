@@ -22,6 +22,14 @@ const CalendarModule = {
     if (refreshBtn) {
       refreshBtn.addEventListener('click', () => this.loadEvents(true));
     }
+    updateSlotBounds(rooms) {
+  if (!this.calendarInstance || !rooms || rooms.length === 0) return;
+  const minOpen = Math.min(...rooms.map((r) => (r.openHour !== undefined ? r.openHour : 9)));
+  const maxClose = Math.max(...rooms.map((r) => (r.closeHour !== undefined ? r.closeHour : 24)));
+  this.calendarInstance.setOption('slotMinTime', `${String(minOpen).padStart(2, '0')}:00:00`);
+  this.calendarInstance.setOption('slotMaxTime', `${String(maxClose).padStart(2, '0')}:00:00`);
+},
+    
   },
 
   renderRoomFilterButtons(rooms) {
