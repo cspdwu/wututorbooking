@@ -1,14 +1,15 @@
 /**
  * js/config.js
- * ค่าตั้งต้นของ Frontend (เก็บเฉพาะ URL ของ Google Apps Script Web App เท่านั้น)
+ * ค่าตั้งต้นของ Frontend และ Utility (รองรับการจำกัดจองล่วงหน้าไม่เกิน 45 วัน)
  */
 
 const FRONTEND_CONFIG = {
-  // เปลี่ยน URL ด้านล่างเป็น Web App URL ที่ได้จากการ Deploy ใน Phase 1/2
+  // *** นำ Web App URL จริงของ Google Apps Script ของคุณมาใส่ที่นี่ ***
   GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxAthccXT0AHhJBdiw1SuDXu0o6f7pRWwl8Q4yAqT0NQQA6xnkG8RFdMTRBkM1gp94n/exec',
 
   APP_NAME: 'ระบบจองห้องอาคารติวเตอร์ เซ็นเตอร์',
   UNIVERSITY_NAME: 'มหาวิทยาลัยวลัยลักษณ์',
+  MAX_ADVANCE_DAYS: 45,
 
   PAGE_META: {
     calendar: {
@@ -17,7 +18,7 @@ const FRONTEND_CONFIG = {
     },
     booking: {
       title: 'จองห้องอาคารติวเตอร์ เซ็นเตอร์',
-      subtitle: 'ตรวจสอบห้องว่างแบบ Real-time เลือกช่วงเวลาที่ต้องการ และยืนยันการจองได้ทันที'
+      subtitle: 'ตรวจสอบห้องว่างแบบ Real-time เลือกช่วงเวลาที่ต้องการ และยืนยันการจองได้ทันที (ล่วงหน้าไม่เกิน 45 วัน)'
     },
     mybooking: {
       title: 'รายการจองของฉัน',
@@ -42,9 +43,6 @@ const FRONTEND_CONFIG = {
   }
 };
 
-/**
- * ฟังก์ชัน Utility ใช้ร่วมกันทั่วทั้งแอป
- */
 const Utils = {
   escapeHtml(str) {
     return String(str === null || str === undefined ? '' : str)
@@ -56,12 +54,22 @@ const Utils = {
   },
 
   getTodayDateStr() {
-    // คำนวณวันที่ปัจจุบันตามเขตเวลา Asia/Bangkok (UTC+7)
     const now = new Date();
     const bangkok = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Bangkok' }));
     const yyyy = bangkok.getFullYear();
     const mm = String(bangkok.getMonth() + 1).padStart(2, '0');
     const dd = String(bangkok.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  },
+
+  getMaxBookingDateStr(days = FRONTEND_CONFIG.MAX_ADVANCE_DAYS || 45) {
+    const todayStr = this.getTodayDateStr();
+    const [y, m, d] = todayStr.split('-').map(Number);
+    const utcDate = new Date(Date.UTC(y, m - 1, d));
+    utcDate.setUTCDate(utcDate.getUTCDate() + Number(days));
+    const yyyy = utcDate.getUTCFullYear();
+    const mm = String(utcDate.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(utcDate.getUTCDate()).padStart(2, '0');
     return `${yyyy}-${mm}-${dd}`;
   },
 
@@ -97,7 +105,7 @@ const Utils = {
       icon: icon,
       title: title,
       showConfirmButton: false,
-      timer: 3000,
+      timer: 3200,
       timerProgressBar: true
     });
   }
