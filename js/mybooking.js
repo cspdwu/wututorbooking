@@ -1,7 +1,8 @@
 /**
  * js/mybooking.js
  * หน้า "รายการจองของฉัน" (ค้นหาด้วยอีเมล + รหัสนักศึกษา 8 หลัก),
- * แก้ไขวันที่/เวลา, ยกเลิกการจอง และระบบกล้องถ่ายภาพสด WebRTC (Check-in / Check-out)
+ * แก้ไขวันที่/เวลา (จำกัดล่วงหน้าไม่เกิน 45 วัน), ยกเลิกการจอง
+ * และกล้องถ่ายภาพสด WebRTC (Check-in / Check-out) พร้อมลายน้ำฟอนต์ Noto Sans Thai
  */
 
 const MyBookingModule = {
@@ -10,29 +11,23 @@ const MyBookingModule = {
   editModal: null,
   cameraModal: null,
 
-  // สถานะสำหรับ Modal แก้ไขวัน-เวลา
   editingBooking: null,
   editRoomAvailability: null,
 
-  // สถานะสำหรับกล้องถ่ายภาพสด WebRTC
   activeCameraBooking: null,
-  activeCameraMode: 'checkin', // 'checkin' | 'checkout'
+  activeCameraMode: 'checkin',
   mediaStream: null,
   currentFacingMode: 'environment',
   capturedDataUrl: '',
 
   init() {
     const editModalEl = document.getElementById('editBookingModal');
-    if (editModalEl) {
-      this.editModal = new bootstrap.Modal(editModalEl);
-    }
+    if (editModalEl) this.editModal = new bootstrap.Modal(editModalEl);
 
     const camModalEl = document.getElementById('cameraCaptureModal');
     if (camModalEl) {
       this.cameraModal = new bootstrap.Modal(camModalEl);
-      camModalEl.addEventListener('hidden.bs.modal', () => {
-        this.stopCameraStream();
-      });
+      camModalEl.addEventListener('hidden.bs.modal', () => this.stopCameraStream());
     }
 
     this.bindEvents();
@@ -43,7 +38,6 @@ const MyBookingModule = {
     const studentIdInput = document.getElementById('searchMyStudentId');
     const refreshBtn = document.getElementById('btnRefreshMyBookings');
 
-    // บังคับกรอกเฉพาะตัวเลขในรหัสนักศึกษา
     if (studentIdInput) {
       studentIdInput.addEventListener('input', () => {
         studentIdInput.value = studentIdInput.value.replace(/\D/g, '');
@@ -65,23 +59,31 @@ const MyBookingModule = {
       });
     }
 
-    // เหตุการณ์ใน Modal แก้ไขวัน-เวลา
     const editDateInput = document.getElementById('editBookingDate');
     const editStartSelect = document.getElementById('editBookingStartTime');
     const editForm = document.getElementById('editBookingForm');
 
     if (editDateInput) {
       editDateInput.addEventListener('change', () => {
-        if (editDateInput.value && this.editingBooking) {
-          this.loadEditRoomAvailability(editDateInput.value);
+        if (!editDateInput.value || !this.editingBooking) return;
+        const today = Utils.getTodayDateStr();
+        const maxDate = Utils.getMaxBookingDateStr();
+        editDateInput.min = today;
+        editDateInput.max = maxDate;
+
+        if (editDateInput.value < today) {
+          Utils.toast('warning', 'ไม่สามารถย้ายวันย้อนหลังได้');
+          editDateInput.value = today;
+        } else if (editDateInput.value > maxDate) {
+          Utils.toast('warning', `สามารถจองล่วงหน้าได้ไม่เกิน ${FRONTEND_CONFIG.MAX_ADVANCE_DAYS} วัน (ถึงวันที่ ${Utils.formatThaiDate(maxDate)})`);
+          editDateInput.value = maxDate;
         }
+        this.loadEditRoomAvailability(editDateInput.value);
       });
     }
 
     if (editStartSelect) {
-      editStartSelect.addEventListener('change', () => {
-        this.populateEditEndTimeOptions();
-      });
+      editStartSelect.addEventListener('change', () => this.populateEditEndTimeOptions());
     }
 
     if (editForm) {
@@ -91,37 +93,18 @@ const MyBookingModule = {
       });
     }
 
-    // เหตุการณ์ใน Modal กล้องถ่ายภาพสด WebRTC
-    const btnSwitchCam = document.getElementById('btnSwitchCamera');
-    const btnTakePhoto = document.getElementById('btnTakePhoto');
-    const btnRetake = document.getElementById('btnRetakePhoto');
-    const btnSubmitPhoto = document.getElementById('btnSubmitPhoto');
-
-    if (btnSwitchCam) {
-      btnSwitchCam.addEventListener('click', () => {
-        this.currentFacingMode = this.currentFacingMode === 'environment' ? 'user' : 'environment';
-        this.startCameraStream();
-      });
-    }
-
-    if (btnTakePhoto) {
-      btnTakePhoto.addEventListener('click', () => this.captureFrameWithWatermark());
-    }
-
-    if (btnRetake) {
-      btnRetake.addEventListener('click', () => this.resetCameraToLiveView());
-    }
-
-    if (btnSubmitPhoto) {
-      btnSubmitPhoto.addEventListener('click', () => this.submitCheckInOrOutPhoto());
-    }
+    document.getElementById('btnSwitchCamera')?.addEventListener('click', () => {
+      this.currentFacingMode = this.currentFacingMode === 'environment' ? 'user' : 'environment';
+      this.startCameraStream();
+    });
+    document.getElementById('btnTakePhoto')?.addEventListener('click', () => this.captureFrameWithWatermark());
+    document.getElementById('btnRetakePhoto')?.addEventListener('click', () => this.resetCameraToLiveView());
+    document.getElementById('btnSubmitPhoto')?.addEventListener('click', () => this.submitCheckInOrOutPhoto());
   },
 
   async handleSearch() {
-    const emailEl = document.getElementById('searchMyEmail');
-    const sidEl = document.getElementById('searchMyStudentId');
-    const email = (emailEl ? emailEl.value : '').trim().toLowerCase();
-    const studentId = (sidEl ? sidEl.value : '').trim();
+    const email = (document.getElementById('searchMyEmail')?.value || '').trim().toLowerCase();
+    const studentId = (document.getElementById('searchMyStudentId')?.value || '').trim();
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       Swal.fire({ icon: 'warning', title: 'รูปแบบอีเมลไม่ถูกต้อง', text: 'กรุณากรอกอีเมลที่ใช้ในการจองห้อง' });
@@ -146,19 +129,11 @@ const MyBookingModule = {
       this.bookings = (data && data.bookings) ? data.bookings : [];
       this.renderBookingsList(data);
 
-      const refreshBtn = document.getElementById('btnRefreshMyBookings');
-      if (refreshBtn) refreshBtn.classList.remove('d-none');
-
-      if (showToast) {
-        Utils.toast('success', 'อัปเดตรายการจองแล้ว');
-      }
+      document.getElementById('btnRefreshMyBookings')?.classList.remove('d-none');
+      if (showToast) Utils.toast('success', 'อัปเดตรายการจองแล้ว');
     } catch (err) {
       Utils.hideLoading();
-      Swal.fire({
-        icon: 'error',
-        title: 'ค้นหาไม่สำเร็จ',
-        text: err.message
-      });
+      Swal.fire({ icon: 'error', title: 'ค้นหาไม่สำเร็จ', text: err.message });
     }
   },
 
@@ -213,31 +188,16 @@ const MyBookingModule = {
       const actionButtons = [];
 
       if (bk.canCheckIn) {
-        actionButtons.push(`
-          <button type="button" class="btn btn-success rounded-pill px-3 fw-semibold btn-action-checkin" data-booking-id="${Utils.escapeHtml(bk.bookingId)}">
-            <i class="bi bi-camera-fill me-1"></i>เช็คอิน (ถ่ายภาพสด)
-          </button>`);
+        actionButtons.push(`<button type="button" class="btn btn-success rounded-pill px-3 fw-semibold btn-action-checkin" data-booking-id="${Utils.escapeHtml(bk.bookingId)}"><i class="bi bi-camera-fill me-1"></i>เช็คอิน (ถ่ายภาพสด)</button>`);
       }
-
       if (bk.canCheckOut) {
-        actionButtons.push(`
-          <button type="button" class="btn btn-primary rounded-pill px-3 fw-semibold btn-action-checkout" data-booking-id="${Utils.escapeHtml(bk.bookingId)}">
-            <i class="bi bi-camera-fill me-1"></i>เช็คเอาท์ (ถ่ายภาพสด)
-          </button>`);
+        actionButtons.push(`<button type="button" class="btn btn-primary rounded-pill px-3 fw-semibold btn-action-checkout" data-booking-id="${Utils.escapeHtml(bk.bookingId)}"><i class="bi bi-camera-fill me-1"></i>เช็คเอาท์ (ถ่ายภาพสด)</button>`);
       }
-
       if (bk.canEdit) {
-        actionButtons.push(`
-          <button type="button" class="btn btn-outline-primary rounded-pill px-3 btn-action-edit" data-booking-id="${Utils.escapeHtml(bk.bookingId)}">
-            <i class="bi bi-pencil-square me-1"></i>แก้ไขวัน/เวลา
-          </button>`);
+        actionButtons.push(`<button type="button" class="btn btn-outline-primary rounded-pill px-3 btn-action-edit" data-booking-id="${Utils.escapeHtml(bk.bookingId)}"><i class="bi bi-pencil-square me-1"></i>แก้ไขวัน/เวลา</button>`);
       }
-
       if (bk.canCancel) {
-        actionButtons.push(`
-          <button type="button" class="btn btn-outline-danger rounded-pill px-3 btn-action-cancel" data-booking-id="${Utils.escapeHtml(bk.bookingId)}">
-            <i class="bi bi-x-circle me-1"></i>ยกเลิกการจอง
-          </button>`);
+        actionButtons.push(`<button type="button" class="btn btn-outline-danger rounded-pill px-3 btn-action-cancel" data-booking-id="${Utils.escapeHtml(bk.bookingId)}"><i class="bi bi-x-circle me-1"></i>ยกเลิกการจอง</button>`);
       }
 
       let helperNote = '';
@@ -259,18 +219,10 @@ const MyBookingModule = {
       if (bk.checkInTime || bk.checkOutTime) {
         photoProofHtml = '<div class="d-flex flex-wrap gap-3 small mt-3 pt-2 border-top">';
         if (bk.checkInTime) {
-          photoProofHtml += `
-            <div>
-              <span class="text-success fw-semibold"><i class="bi bi-check-circle me-1"></i>เช็คอิน:</span> ${Utils.escapeHtml(bk.checkInTime)}
-              ${bk.checkInPhotoUrl ? `<a href="${Utils.escapeHtml(bk.checkInPhotoUrl)}" target="_blank" rel="noopener" class="ms-1 text-decoration-none">[ดูภาพ]</a>` : ''}
-            </div>`;
+          photoProofHtml += `<div><span class="text-success fw-semibold"><i class="bi bi-check-circle me-1"></i>เช็คอิน:</span> ${Utils.escapeHtml(bk.checkInTime)} ${bk.checkInPhotoUrl ? `<a href="${Utils.escapeHtml(bk.checkInPhotoUrl)}" target="_blank" rel="noopener" class="ms-1 text-decoration-none">[ดูภาพ]</a>` : ''}</div>`;
         }
         if (bk.checkOutTime) {
-          photoProofHtml += `
-            <div>
-              <span class="text-primary fw-semibold"><i class="bi bi-box-arrow-right me-1"></i>เช็คเอาท์:</span> ${Utils.escapeHtml(bk.checkOutTime)}
-              ${bk.checkOutPhotoUrl ? `<a href="${Utils.escapeHtml(bk.checkOutPhotoUrl)}" target="_blank" rel="noopener" class="ms-1 text-decoration-none">[ดูภาพ]</a>` : ''}
-            </div>`;
+          photoProofHtml += `<div><span class="text-primary fw-semibold"><i class="bi bi-box-arrow-right me-1"></i>เช็คเอาท์:</span> ${Utils.escapeHtml(bk.checkOutTime)} ${bk.checkOutPhotoUrl ? `<a href="${Utils.escapeHtml(bk.checkOutPhotoUrl)}" target="_blank" rel="noopener" class="ms-1 text-decoration-none">[ดูภาพ]</a>` : ''}</div>`;
         }
         photoProofHtml += '</div>';
       }
@@ -286,25 +238,14 @@ const MyBookingModule = {
                 </div>
                 <div>${this.getStatusBadgeHtml(bk.status)}</div>
               </div>
-
               <div class="row g-2 small text-secondary mt-1">
-                <div class="col-sm-6 col-lg-3">
-                  <i class="bi bi-calendar-event text-primary me-1"></i><strong>วันที่:</strong> ${Utils.escapeHtml(Utils.formatThaiDate(bk.bookingDate))}
-                </div>
-                <div class="col-sm-6 col-lg-3">
-                  <i class="bi bi-clock text-primary me-1"></i><strong>เวลา:</strong> <span class="text-primary fw-bold">${Utils.escapeHtml(timeRange)}</span>
-                </div>
-                <div class="col-sm-6 col-lg-4">
-                  <i class="bi bi-journal-text text-primary me-1"></i><strong>กิจกรรม:</strong> ${Utils.escapeHtml(bk.topicType)} — ${Utils.escapeHtml(bk.activityName)}
-                </div>
-                <div class="col-sm-6 col-lg-2">
-                  <i class="bi bi-people text-primary me-1"></i><strong>ผู้เข้าร่วม:</strong> ${bk.attendees} คน
-                </div>
+                <div class="col-sm-6 col-lg-3"><i class="bi bi-calendar-event text-primary me-1"></i><strong>วันที่:</strong> ${Utils.escapeHtml(Utils.formatThaiDate(bk.bookingDate))}</div>
+                <div class="col-sm-6 col-lg-3"><i class="bi bi-clock text-primary me-1"></i><strong>เวลา:</strong> <span class="text-primary fw-bold">${Utils.escapeHtml(timeRange)}</span></div>
+                <div class="col-sm-6 col-lg-4"><i class="bi bi-journal-text text-primary me-1"></i><strong>กิจกรรม:</strong> ${Utils.escapeHtml(bk.topicType)} — ${Utils.escapeHtml(bk.activityName)}</div>
+                <div class="col-sm-6 col-lg-2"><i class="bi bi-people text-primary me-1"></i><strong>ผู้เข้าร่วม:</strong> ${bk.attendees} คน</div>
               </div>
-
               ${helperNote}
               ${photoProofHtml}
-
               ${actionButtons.length > 0 ? `<div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top">${actionButtons.join('')}</div>` : ''}
             </div>
           </div>
@@ -314,7 +255,6 @@ const MyBookingModule = {
     html += '</div>';
     container.innerHTML = html;
 
-    // ผูก Event ให้ปุ่มทุกใบ
     container.querySelectorAll('.btn-action-edit').forEach((btn) => {
       btn.addEventListener('click', () => this.openEditModal(btn.getAttribute('data-booking-id')));
     });
@@ -333,9 +273,6 @@ const MyBookingModule = {
     return this.bookings.find((b) => b.bookingId === bookingId) || null;
   },
 
-  // =========================================================================
-  // ระบบแก้ไขวันที่/เวลาการจอง
-  // =========================================================================
   async openEditModal(bookingId) {
     const bk = this.findBookingById(bookingId);
     if (!bk) return;
@@ -347,12 +284,10 @@ const MyBookingModule = {
 
     const dateInput = document.getElementById('editBookingDate');
     dateInput.min = Utils.getTodayDateStr();
+    dateInput.max = Utils.getMaxBookingDateStr();
     dateInput.value = bk.bookingDate;
 
-    if (this.editModal) {
-      this.editModal.show();
-    }
-
+    this.editModal?.show();
     await this.loadEditRoomAvailability(bk.bookingDate);
   },
 
@@ -368,7 +303,6 @@ const MyBookingModule = {
       startSelect.innerHTML = '<option value="">กำลังตรวจสอบห้องว่าง...</option>';
       endSelect.innerHTML = '<option value="">-- เลือกเวลาสิ้นสุด --</option>';
 
-      // ส่ง excludeBookingId เพื่อไม่ให้นับช่วงเวลาเดิมของการจองนี้ว่า "ไม่ว่าง"
       const data = await API.getAvailability(dateStr, this.editingBooking.bookingId);
       const roomInfo = (data && data.rooms)
         ? data.rooms.find((r) => r.roomId === this.editingBooking.roomId)
@@ -376,11 +310,11 @@ const MyBookingModule = {
 
       this.editRoomAvailability = roomInfo;
 
-      if (!roomInfo || roomInfo.isBlackedOut) {
-        startSelect.innerHTML = '<option value="">ห้องปิดให้บริการในวันที่เลือก</option>';
+      if (!roomInfo || roomInfo.isBlackedOut || roomInfo.isTooFarAdvance) {
+        startSelect.innerHTML = '<option value="">ไม่สามารถเลือกวันที่นี้ได้</option>';
         if (hintEl) {
-          hintEl.textContent = roomInfo && roomInfo.blackoutReason
-            ? `ปิดให้บริการ: ${roomInfo.blackoutReason}`
+          hintEl.textContent = roomInfo && roomInfo.summaryText
+            ? roomInfo.summaryText
             : 'ไม่สามารถเลือกวันที่นี้ได้';
         }
         return;
@@ -406,10 +340,9 @@ const MyBookingModule = {
       startSelect.innerHTML = html;
       startSelect.disabled = false;
       if (hintEl) {
-        hintEl.textContent = `สถานะห้องในวันที่เลือก: ${roomInfo.summaryText}`;
+        hintEl.textContent = `สถานะห้องในวันที่เลือก: ${roomInfo.summaryText} (${roomInfo.displayOpenCloseTime || ''})`;
       }
 
-      // ถ้าเป็นวันเดิม ให้เลือกเวลาเริ่มเดิมให้อัตโนมัติ (ถ้ายังว่าง)
       if (dateStr === this.editingBooking.bookingDate) {
         const matchSlot = availableSlots.find((s) => s.startTime === this.editingBooking.startTime);
         if (matchSlot) {
@@ -463,9 +396,19 @@ const MyBookingModule = {
     const bookingDate = document.getElementById('editBookingDate').value.trim();
     const startTime = document.getElementById('editBookingStartTime').value.trim();
     const endTime = document.getElementById('editBookingEndTime').value.trim();
+    const maxDate = Utils.getMaxBookingDateStr();
 
     if (!bookingDate || !startTime || !endTime) {
       Swal.fire({ icon: 'warning', title: 'กรุณาเลือกวันที่และช่วงเวลาให้ครบถ้วน' });
+      return;
+    }
+
+    if (bookingDate > maxDate) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'เกินกำหนดจองล่วงหน้า',
+        text: `สามารถจองล่วงหน้าได้ไม่เกิน ${FRONTEND_CONFIG.MAX_ADVANCE_DAYS} วัน (ถึงวันที่ ${Utils.formatThaiDate(maxDate)})`
+      });
       return;
     }
 
@@ -484,8 +427,7 @@ const MyBookingModule = {
       });
       Utils.hideLoading();
 
-      if (this.editModal) this.editModal.hide();
-
+      this.editModal?.hide();
       await Swal.fire({
         icon: 'success',
         title: 'แก้ไขการจองสำเร็จ',
@@ -497,11 +439,7 @@ const MyBookingModule = {
       CalendarModule.loadEvents(false);
     } catch (err) {
       Utils.hideLoading();
-      Swal.fire({
-        icon: 'error',
-        title: 'ไม่สามารถแก้ไขได้',
-        text: err.message
-      });
+      Swal.fire({ icon: 'error', title: 'ไม่สามารถแก้ไขได้', text: err.message });
       this.loadEditRoomAvailability(bookingDate);
     } finally {
       if (saveBtn) saveBtn.disabled = false;
@@ -509,9 +447,6 @@ const MyBookingModule = {
     }
   },
 
-  // =========================================================================
-  // ระบบยกเลิกการจอง
-  // =========================================================================
   async handleCancelBooking(bookingId) {
     const bk = this.findBookingById(bookingId);
     if (!bk || !this.lastCredentials) return;
@@ -559,17 +494,10 @@ const MyBookingModule = {
       CalendarModule.loadEvents(false);
     } catch (err) {
       Utils.hideLoading();
-      Swal.fire({
-        icon: 'error',
-        title: 'ยกเลิกไม่สำเร็จ',
-        text: err.message
-      });
+      Swal.fire({ icon: 'error', title: 'ยกเลิกไม่สำเร็จ', text: err.message });
     }
   },
 
-  // =========================================================================
-  // ระบบกล้องถ่ายภาพสด WebRTC (บังคับถ่ายสด ห้ามเลือกไฟล์จากเครื่อง)
-  // =========================================================================
   async openCameraModal(bookingId, mode) {
     const bk = this.findBookingById(bookingId);
     if (!bk) return;
@@ -585,7 +513,7 @@ const MyBookingModule = {
 
     this.activeCameraBooking = bk;
     this.activeCameraMode = mode;
-    this.currentFacingMode = 'environment'; // เริ่มต้นด้วยกล้องหลังบนมือถือ
+    this.currentFacingMode = 'environment';
     this.capturedDataUrl = '';
 
     const titleEl = document.getElementById('cameraModalTitle');
@@ -600,11 +528,7 @@ const MyBookingModule = {
     }
 
     this.resetCameraToLiveView(false);
-
-    if (this.cameraModal) {
-      this.cameraModal.show();
-    }
-
+    this.cameraModal?.show();
     await this.startCameraStream();
   },
 
@@ -629,7 +553,6 @@ const MyBookingModule = {
       try {
         this.mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
       } catch (primaryErr) {
-        // กรณีอุปกรณ์ไม่มีกล้องหลัง (เช่น คอมพิวเตอร์โน้ตบุ๊ก) ให้เปิดกล้องเริ่มต้นแทน
         this.mediaStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
       }
 
@@ -657,15 +580,9 @@ const MyBookingModule = {
       this.mediaStream = null;
     }
     const videoEl = document.getElementById('cameraVideo');
-    if (videoEl) {
-      videoEl.srcObject = null;
-    }
+    if (videoEl) videoEl.srcObject = null;
   },
 
-  /**
-   * จับภาพจากกล้องสด ย่อขนาดกว้างสูงสุด 800px ประทับลายน้ำ วัน-เวลา และชื่อห้อง
-   * แล้วบีบอัดเป็น JPEG Quality 0.65
-   */
   captureFrameWithWatermark() {
     const videoEl = document.getElementById('cameraVideo');
     const canvas = document.getElementById('cameraCanvas');
@@ -697,17 +614,11 @@ const MyBookingModule = {
     const ctx = canvas.getContext('2d');
     ctx.drawImage(videoEl, 0, 0, targetWidth, targetHeight);
 
-    // ประทับลายน้ำ วัน-เวลา และชื่อห้อง ที่มุมล่างของภาพ
     const now = new Date();
     const thaiTimeText = now.toLocaleString('th-TH', {
       timeZone: 'Asia/Bangkok',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
     });
     const modeLabel = this.activeCameraMode === 'checkin' ? 'CHECK-IN' : 'CHECK-OUT';
     const line1 = `${modeLabel} | ${this.activeCameraBooking.roomName} (${this.activeCameraBooking.bookingId})`;
@@ -728,7 +639,6 @@ const MyBookingModule = {
     ctx.font = `${fontSizeSub}px 'Noto Sans Thai', sans-serif`;
     ctx.fillText(line2, 14, targetHeight - barHeight + Math.round(barHeight * 0.8));
 
-    // บีบอัดเป็น JPEG Quality 0.65
     this.capturedDataUrl = canvas.toDataURL('image/jpeg', 0.65);
 
     const approxKB = Math.round((this.capturedDataUrl.length * 3) / 4 / 1024);
@@ -741,13 +651,9 @@ const MyBookingModule = {
 
   resetCameraToLiveView(restartStream = true) {
     this.capturedDataUrl = '';
-    const liveBox = document.getElementById('cameraLiveBox');
-    const previewBox = document.getElementById('cameraPreviewBox');
-    if (liveBox) liveBox.classList.remove('d-none');
-    if (previewBox) previewBox.classList.add('d-none');
-    if (restartStream && !this.mediaStream) {
-      this.startCameraStream();
-    }
+    document.getElementById('cameraLiveBox')?.classList.remove('d-none');
+    document.getElementById('cameraPreviewBox')?.classList.add('d-none');
+    if (restartStream && !this.mediaStream) this.startCameraStream();
   },
 
   async submitCheckInOrOutPhoto() {
@@ -758,7 +664,6 @@ const MyBookingModule = {
 
     const submitBtn = document.getElementById('btnSubmitPhoto');
     if (submitBtn) submitBtn.disabled = true;
-
     const isCheckIn = this.activeCameraMode === 'checkin';
 
     try {
@@ -774,7 +679,7 @@ const MyBookingModule = {
       Utils.hideLoading();
 
       this.stopCameraStream();
-      if (this.cameraModal) this.cameraModal.hide();
+      this.cameraModal?.hide();
 
       await Swal.fire({
         icon: 'success',
@@ -792,11 +697,7 @@ const MyBookingModule = {
       CalendarModule.loadEvents(false);
     } catch (err) {
       Utils.hideLoading();
-      Swal.fire({
-        icon: 'error',
-        title: isCheckIn ? 'เช็คอินไม่สำเร็จ' : 'เช็คเอาท์ไม่สำเร็จ',
-        text: err.message
-      });
+      Swal.fire({ icon: 'error', title: isCheckIn ? 'เช็คอินไม่สำเร็จ' : 'เช็คเอาท์ไม่สำเร็จ', text: err.message });
     } finally {
       if (submitBtn) submitBtn.disabled = false;
       Utils.hideLoading();
