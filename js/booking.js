@@ -1,7 +1,7 @@
 /**
  * js/booking.js
  * ระบบตรวจสอบห้องว่าง Real-time ตามเวลาเปิด-ปิดของแต่ละห้อง,
- * ตัวเลือกช่วงเวลาแบบป้องกันการจองทับซ้อน และฟอร์มจองห้อง
+ * จำกัดจองล่วงหน้าไม่เกิน 45 วัน และฟอร์มจองห้อง
  */
 
 const BookingModule = {
@@ -18,6 +18,7 @@ const BookingModule = {
     if (dateInput) {
       const today = Utils.getTodayDateStr();
       dateInput.min = today;
+      dateInput.max = Utils.getMaxBookingDateStr();
       dateInput.value = today;
     }
   },
@@ -51,16 +52,25 @@ const BookingModule = {
 
     if (dateInput) {
       dateInput.addEventListener('change', () => {
-        if (dateInput.value) {
-          this.loadAvailability(dateInput.value);
+        if (!dateInput.value) return;
+        const today = Utils.getTodayDateStr();
+        const maxDate = Utils.getMaxBookingDateStr();
+        dateInput.min = today;
+        dateInput.max = maxDate;
+
+        if (dateInput.value < today) {
+          Utils.toast('warning', 'ไม่สามารถจองย้อนหลังได้');
+          dateInput.value = today;
+        } else if (dateInput.value > maxDate) {
+          Utils.toast('warning', `จองล่วงหน้าได้ไม่เกิน ${FRONTEND_CONFIG.MAX_ADVANCE_DAYS} วัน (ถึงวันที่ ${Utils.formatThaiDate(maxDate)})`);
+          dateInput.value = maxDate;
         }
+        this.loadAvailability(dateInput.value);
       });
     }
 
     if (roomSelect) {
-      roomSelect.addEventListener('change', () => {
-        this.selectRoom(roomSelect.value);
-      });
+      roomSelect.addEventListener('change', () => this.selectRoom(roomSelect.value));
     }
 
     if (startSelect) {
@@ -71,9 +81,7 @@ const BookingModule = {
     }
 
     if (endSelect) {
-      endSelect.addEventListener('change', () => {
-        this.highlightSelectedSlots();
-      });
+      endSelect.addEventListener('change', () => this.highlightSelectedSlots());
     }
 
     if (resetBtn) {
@@ -130,7 +138,12 @@ const BookingModule = {
       if (room.availabilityStatus === 'partial') {
         badgeIcon = '🔴';
         statusClass = 'text-danger';
-      } else if (room.availabilityStatus === 'full' || room.availabilityStatus === 'blackout' || room.availabilityStatus === 'past') {
+      } else if (
+        room.availabilityStatus === 'full' ||
+        room.availabilityStatus === 'blackout' ||
+        room.availabilityStatus === 'past' ||
+        room.availabilityStatus === 'exceeds_advance_limit'
+      ) {
         badgeIcon = '🔴';
         statusClass = 'text-danger';
         isDisabled = true;
@@ -159,7 +172,7 @@ const BookingModule = {
               <i class="bi bi-clock me-1"></i>เปิดให้จอง: ${Utils.escapeHtml(room.displayOpenCloseTime || '09:00 – 00:00 น.')}
             </div>
             <div class="small text-muted">
-              ${isDisabled ? 'ไม่สามารถเลือกจองในวันนี้ได้' : 'คลิกเพื่อเลือกห้องและดูช่วงเวลาว่าง'}
+              ${isDisabled ? 'ไม่สามารถเลือกจองในวันที่เลือกได้' : 'คลิกเพื่อเลือกห้องและดูช่วงเวลาว่าง'}
             </div>
           </div>
         </div>`;
@@ -170,11 +183,10 @@ const BookingModule = {
     container.querySelectorAll('.availability-card').forEach((card) => {
       card.addEventListener('click', () => {
         if (card.getAttribute('data-disabled') === 'true') {
-          Utils.toast('warning', 'ห้องนี้ไม่ว่างหรือปิดให้บริการในวันที่เลือก');
+          Utils.toast('warning', 'ห้องนี้ไม่สามารถเลือกจองในวันที่เลือกได้');
           return;
         }
-        const rId = card.getAttribute('data-avail-room');
-        this.selectRoom(rId);
+        this.selectRoom(card.getAttribute('data-avail-room'));
       });
     });
   },
@@ -243,9 +255,9 @@ const BookingModule = {
       if (slot.isBooked) {
         stateClass = 'booked';
         stateLabel = 'ไม่ว่าง';
-      } else if (slot.isPast || roomInfo.isBlackedOut) {
+      } else if (slot.isPast || roomInfo.isBlackedOut || roomInfo.isTooFarAdvance) {
         stateClass = 'past';
-        stateLabel = roomInfo.isBlackedOut ? 'ปิด' : 'ผ่านแล้ว';
+        stateLabel = roomInfo.isBlackedOut ? 'ปิด' : (roomInfo.isTooFarAdvance ? 'เกิน 45 วัน' : 'ผ่านแล้ว');
       }
 
       html += `
@@ -313,7 +325,7 @@ const BookingModule = {
       if (slot.isAvailable) {
         html += `<option value="${Utils.escapeHtml(slot.startTime)}">${Utils.escapeHtml(slot.startTime)} น.</option>`;
       } else {
-        const reason = slot.isBooked ? 'ไม่ว่าง' : (roomInfo.isBlackedOut ? 'ปิดให้บริการ' : 'ผ่านไปแล้ว');
+        const reason = slot.isBooked ? 'ไม่ว่าง' : (roomInfo.isBlackedOut ? 'ปิดให้บริการ' : 'ไม่สามารถจองได้');
         html += `<option value="${Utils.escapeHtml(slot.startTime)}" disabled>${Utils.escapeHtml(slot.startTime)} น. (${reason})</option>`;
       }
     });
@@ -346,9 +358,7 @@ const BookingModule = {
     let firstValidEnd = '';
 
     for (let i = startIdx; i < slots.length; i++) {
-      if (!slots[i].isAvailable) {
-        break;
-      }
+      if (!slots[i].isAvailable) break;
       const endVal = slots[i].endTime;
       const displayLabel = slots[i].displayEndTime;
       const durationHours = i - startIdx + 1;
@@ -358,9 +368,7 @@ const BookingModule = {
 
     endSelect.innerHTML = html;
     endSelect.disabled = false;
-    if (firstValidEnd) {
-      endSelect.value = firstValidEnd;
-    }
+    if (firstValidEnd) endSelect.value = firstValidEnd;
   },
 
   highlightSelectedSlots() {
@@ -402,9 +410,15 @@ const BookingModule = {
 
     const roomInfo = this.getSelectedRoomAvailability();
 
-    const isDateValid = Boolean(bookingDate && bookingDate >= Utils.getTodayDateStr());
+    const todayStr = Utils.getTodayDateStr();
+    const maxDateStr = Utils.getMaxBookingDateStr();
+    const isDateValid = Boolean(bookingDate && bookingDate >= todayStr && bookingDate <= maxDateStr);
     setFieldState('bookingDate', isDateValid);
-    if (!isDateValid) errors.push('กรุณาเลือกวันที่ใช้งาน (ห้ามจองย้อนหลัง)');
+    if (!bookingDate || bookingDate < todayStr) {
+      errors.push('กรุณาเลือกวันที่ใช้งาน (ห้ามจองย้อนหลัง)');
+    } else if (bookingDate > maxDateStr) {
+      errors.push(`สามารถจองล่วงหน้าได้ไม่เกิน ${FRONTEND_CONFIG.MAX_ADVANCE_DAYS} วัน (จองได้ถึงวันที่ ${Utils.formatThaiDate(maxDateStr)})`);
+    }
 
     setFieldState('bookingRoomId', Boolean(roomId));
     if (!roomId) errors.push('กรุณาเลือกห้องที่ต้องการจอง');
@@ -461,27 +475,14 @@ const BookingModule = {
     setFieldState('bookingAcceptedTerms', acceptedTerms);
     if (!acceptedTerms) errors.push('กรุณายอมรับข้อตกลงการใช้งานสถานที่และอุปกรณ์');
 
-    if (errors.length > 0) {
-      return { valid: false, errors };
-    }
+    if (errors.length > 0) return { valid: false, errors };
 
     return {
       valid: true,
       payload: {
-        email,
-        studentId,
-        fullName,
-        phone,
-        school,
-        roomId,
-        bookingDate,
-        startTime,
-        endTime,
-        topicType,
-        activityName,
-        attendees,
-        advisor,
-        acceptedTerms
+        email, studentId, fullName, phone, school, roomId,
+        bookingDate, startTime, endTime, topicType, activityName,
+        attendees, advisor, acceptedTerms
       }
     };
   },
@@ -585,6 +586,8 @@ const BookingModule = {
     this.clearTimeSelectors();
 
     if (dateInput) {
+      dateInput.min = Utils.getTodayDateStr();
+      dateInput.max = Utils.getMaxBookingDateStr();
       dateInput.value = keepDate ? currentDate : Utils.getTodayDateStr();
     }
 
